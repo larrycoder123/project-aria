@@ -18,3 +18,4 @@ wheels/
 .claude
 .agents
 CLAUDE_CONTEXT.md
+.aria.toml
