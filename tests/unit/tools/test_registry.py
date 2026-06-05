@@ -1,13 +1,13 @@
 """Tests for the tool Registry."""
 
-from termcoder.tools.delete import Delete
-from termcoder.tools.edit import Edit
-from termcoder.tools.list_files import ListFiles
-from termcoder.tools.move import Move
-from termcoder.tools.read import Read
-from termcoder.tools.registry import Registry
-from termcoder.tools.search import Search
-from termcoder.tools.write import Write
+from aria.tools.delete import Delete
+from aria.tools.edit import Edit
+from aria.tools.list_files import ListFiles
+from aria.tools.move import Move
+from aria.tools.read import Read
+from aria.tools.registry import Registry
+from aria.tools.search import Search
+from aria.tools.write import Write
 
 
 def test_init_indexes_tools_by_schema_name() -> None:

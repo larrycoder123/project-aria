@@ -11,10 +11,10 @@ from collections.abc import AsyncIterator, Sequence
 
 import pytest
 
-from termcoder.agent.loop import Agent
-from termcoder.agent.prompt import DEFAULT_SYSTEM_PROMPT
-from termcoder.errors import TermcoderError
-from termcoder.events import (
+from aria.agent.loop import Agent
+from aria.agent.prompt import DEFAULT_SYSTEM_PROMPT
+from aria.errors import AriaError
+from aria.events import (
     AgentEvent,
     TextDelta,
     ToolCallCompleted,
@@ -22,9 +22,9 @@ from termcoder.events import (
     ToolCallStarted,
     TurnComplete,
 )
-from termcoder.models import Message, PermissionDecision, ToolCall, ToolResult, ToolSchema
-from termcoder.tools.protocol import ToolPermission
-from termcoder.tools.registry import Registry
+from aria.models import Message, PermissionDecision, ToolCall, ToolResult, ToolSchema
+from aria.tools.protocol import ToolPermission
+from aria.tools.registry import Registry
 from tests.fakes.fake_permission import FakePermission
 from tests.fakes.fake_provider import FakeProvider
 from tests.fakes.fake_tool import FakeTool
@@ -322,7 +322,7 @@ async def test_raises_when_max_iterations_exceeded() -> None:
         max_iterations=2,
     )
 
-    with pytest.raises(TermcoderError, match="max_iterations=2"):
+    with pytest.raises(AriaError, match="max_iterations=2"):
         async for _ in agent.run_turn("loop forever"):
             pass
 

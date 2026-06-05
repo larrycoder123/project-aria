@@ -1,7 +1,7 @@
 """Unit tests for permission policies."""
 
-from termcoder.models import PermissionDecision, ToolCall
-from termcoder.permissions import allow_all, allow_readonly, ask_each
+from aria.models import PermissionDecision, ToolCall
+from aria.permissions import allow_all, allow_readonly, ask_each
 
 ALWAYS_ALLOWED_TOOLS = ("activate_skill",)
 READONLY_TOOLS = ("read", "search", "list_files")

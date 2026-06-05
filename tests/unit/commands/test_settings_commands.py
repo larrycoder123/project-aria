@@ -4,15 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from termcoder.agent.loop import Agent
-from termcoder.commands.context import CommandContext
-from termcoder.commands.model import model_command
-from termcoder.commands.provider import provider_command
-from termcoder.commands.registry import SlashCommandError
-from termcoder.commands.temperature import temperature_command
-from termcoder.config import Config, load_config
-from termcoder.models import PermissionDecision, ToolCall
-from termcoder.tools.registry import Registry
+from aria.agent.loop import Agent
+from aria.commands.context import CommandContext
+from aria.commands.model import model_command
+from aria.commands.provider import provider_command
+from aria.commands.registry import SlashCommandError
+from aria.commands.temperature import temperature_command
+from aria.config import Config, load_config
+from aria.models import PermissionDecision, ToolCall
+from aria.tools.registry import Registry
 from tests.fakes.fake_provider import FakeProvider
 
 
@@ -95,7 +95,7 @@ async def test_provider_command_rebuilds_provider_and_persists(
             temperature=config.temperature,
         )
 
-    monkeypatch.setattr("termcoder.commands.context.build_provider", build_fake)
+    monkeypatch.setattr("aria.commands.context.build_provider", build_fake)
 
     result = await provider_command(context).handler(["anthropic"])
 

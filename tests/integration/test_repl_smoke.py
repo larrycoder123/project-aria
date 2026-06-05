@@ -14,13 +14,13 @@ from prompt_toolkit.input import create_pipe_input
 from prompt_toolkit.output import DummyOutput
 from rich.console import Console
 
-from termcoder.agent.loop import Agent
-from termcoder.channels.terminal import TerminalChannel
-from termcoder.commands.registry import SlashCommand, SlashCommands
-from termcoder.events import TextDelta, ToolCallRequested
-from termcoder.models import ToolCall
-from termcoder.skills import Skill, SkillCatalog
-from termcoder.tools.registry import Registry
+from aria.agent.loop import Agent
+from aria.channels.terminal import TerminalChannel
+from aria.commands.registry import SlashCommand, SlashCommands
+from aria.events import TextDelta, ToolCallRequested
+from aria.models import ToolCall
+from aria.skills import Skill, SkillCatalog
+from aria.tools.registry import Registry
 from tests.fakes.fake_provider import FakeProvider
 
 _NO_SLASH_COMMANDS = SlashCommands.from_iterable([])

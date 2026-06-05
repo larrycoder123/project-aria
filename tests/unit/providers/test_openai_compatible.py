@@ -20,9 +20,9 @@ from openai.types.chat.chat_completion_chunk import (
     ChoiceDeltaToolCallFunction,
 )
 
-from termcoder.events import TextDelta, ToolCallRequested
-from termcoder.models import Message, ToolCall, ToolSchema
-from termcoder.providers.openai_compatible import (
+from aria.events import TextDelta, ToolCallRequested
+from aria.models import Message, ToolCall, ToolSchema
+from aria.providers.openai_compatible import (
     OpenAICompatibleProvider,
     _to_api_message,
     _to_api_tool,

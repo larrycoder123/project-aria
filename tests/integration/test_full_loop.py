@@ -8,14 +8,14 @@ provider's tool calls and feeds their results back. No mocked filesystem —
 import json
 from pathlib import Path
 
-from termcoder.agent.loop import Agent
-from termcoder.events import TextDelta, ToolCallCompleted, ToolCallRequested, TurnComplete
-from termcoder.models import ToolCall
-from termcoder.tools.bash import Bash
-from termcoder.tools.edit import Edit
-from termcoder.tools.read import Read
-from termcoder.tools.registry import Registry
-from termcoder.tools.write import Write
+from aria.agent.loop import Agent
+from aria.events import TextDelta, ToolCallCompleted, ToolCallRequested, TurnComplete
+from aria.models import ToolCall
+from aria.tools.bash import Bash
+from aria.tools.edit import Edit
+from aria.tools.read import Read
+from aria.tools.registry import Registry
+from aria.tools.write import Write
 from tests.fakes.fake_permission import FakePermission
 from tests.fakes.fake_provider import FakeProvider
 

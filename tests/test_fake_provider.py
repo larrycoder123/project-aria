@@ -7,8 +7,8 @@ the agent loop tests in step 5 start depending on it.
 
 import pytest
 
-from termcoder.events import TextDelta, TurnComplete
-from termcoder.models import Message, ToolSchema
+from aria.events import TextDelta, TurnComplete
+from aria.models import Message, ToolSchema
 from tests.fakes.fake_provider import FakeProvider
 
 

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from termcoder.app import build
-from termcoder.config import Config, load_config
-from termcoder.models import PermissionDecision, ToolCall
+from aria.app import build
+from aria.config import Config, load_config
+from aria.models import PermissionDecision, ToolCall
 from tests.fakes.fake_provider import FakeProvider
 
 
@@ -18,7 +18,7 @@ def test_max_iterations_flows_from_config_to_agent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Skip the real SDK client construction — we only care that the value lands on Agent.
-    monkeypatch.setattr("termcoder.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     user_path = tmp_path / "config.toml"
     user_path.write_text("max_iterations = 7\n", encoding="utf-8")
@@ -30,7 +30,7 @@ def test_max_iterations_flows_from_config_to_agent(
 
 
 def test_default_tools_are_registered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("termcoder.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
     ctx = build(Config(), _stub_prompt, cwd=tmp_path / "project")
@@ -50,9 +50,9 @@ def test_default_tools_are_registered(tmp_path: Path, monkeypatch: pytest.Monkey
 def test_activate_skill_tool_is_registered_when_skills_exist(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("termcoder.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    skill = tmp_path / "project" / ".termcoder" / "skills" / "python-testing" / "SKILL.md"
+    skill = tmp_path / "project" / ".aria/ / "skills" / "python-testing" / "SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text(
         "---\nname: python-testing\ndescription: Write Python tests.\n---\nUse pytest.\n",
@@ -68,7 +68,7 @@ def test_activate_skill_tool_is_registered_when_skills_exist(
 async def test_allow_all_permission_mode_bypasses_prompt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("termcoder.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     called = False
 
@@ -87,7 +87,7 @@ async def test_allow_all_permission_mode_bypasses_prompt(
 async def test_allow_readonly_permission_mode_skips_read_prompt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("termcoder.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     called = False
 
@@ -106,7 +106,7 @@ async def test_allow_readonly_permission_mode_skips_read_prompt(
 async def test_ask_each_permission_mode_prompts_for_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("termcoder.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     called = False
 
@@ -125,7 +125,7 @@ async def test_ask_each_permission_mode_prompts_for_read(
 def test_agents_md_instructions_flow_to_agent_system_prompt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("termcoder.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     nested = tmp_path / "pkg"
     nested.mkdir()

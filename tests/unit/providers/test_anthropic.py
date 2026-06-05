@@ -23,9 +23,9 @@ from anthropic.types import (
     TextDelta as AnthropicTextDelta,
 )
 
-from termcoder.events import TextDelta, ToolCallRequested
-from termcoder.models import Message, ToolCall, ToolSchema
-from termcoder.providers.anthropic import (
+from aria.events import TextDelta, ToolCallRequested
+from aria.models import Message, ToolCall, ToolSchema
+from aria.providers.anthropic import (
     AnthropicProvider,
     _split_system_and_convert,
     _to_api_tool,

@@ -8,8 +8,8 @@ valid object schema; tests can override when they care.
 
 from dataclasses import InitVar, dataclass, field
 
-from termcoder.models import ToolCall, ToolName, ToolResult, ToolSchema
-from termcoder.tools.protocol import ToolPermission
+from aria.models import ToolCall, ToolName, ToolResult, ToolSchema
+from aria.tools.protocol import ToolPermission
 
 
 @dataclass

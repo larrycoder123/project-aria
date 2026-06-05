@@ -4,10 +4,10 @@ import asyncio
 
 import pytest
 
-from termcoder.channels.telegram import TelegramChannel, _PendingPermission
-from termcoder.config import ConfigError
-from termcoder.events import TextDelta, TurnComplete
-from termcoder.models import PermissionDecision, ToolCall
+from aria.channels.telegram import TelegramChannel, _PendingPermission
+from aria.config import ConfigError
+from aria.events import TextDelta, TurnComplete
+from aria.models import PermissionDecision, ToolCall
 
 
 async def test_confirm_tool_allows_from_connected_chat(
@@ -71,7 +71,7 @@ async def test_configured_chat_accepts_only_matching_chat(
     assert channel._chat_id is None
     assert await channel._accept_chat(42) is True
     assert channel._chat_id == 42
-    assert sent == [(7, "termcoder is not configured for this chat.")]
+    assert sent == [(7, "ARIA is not configured for this chat.")]
 
 
 async def test_unconfigured_chat_still_claims_first_session(
@@ -87,7 +87,7 @@ async def test_unconfigured_chat_still_claims_first_session(
 
     assert await channel._accept_chat(42) is True
     assert await channel._accept_chat(7) is False
-    assert sent == [(7, "termcoder is already connected to another chat.")]
+    assert sent == [(7, "ARIA is already connected to another chat.")]
 
 
 async def test_render_event_batches_text_until_turn_complete(

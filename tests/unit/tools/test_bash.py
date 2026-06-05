@@ -6,8 +6,8 @@ import asyncio
 import json
 from pathlib import Path
 
-from termcoder.models import ToolCall
-from termcoder.tools.bash import Bash
+from aria.models import ToolCall
+from aria.tools.bash import Bash
 
 
 async def test_captures_stdout_and_exit_zero() -> None:

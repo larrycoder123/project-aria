@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from termcoder.models import ToolCall
-from termcoder.tools.arguments import ArgumentError, ToolArgs
+from aria.models import ToolCall
+from aria.tools.arguments import ArgumentError, ToolArgs
 
 
 def test_from_call_returns_json_object_args() -> None:

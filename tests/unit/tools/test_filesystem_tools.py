@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
-from termcoder.models import ToolCall
-from termcoder.tools.delete import Delete
-from termcoder.tools.move import Move
+from aria.models import ToolCall
+from aria.tools.delete import Delete
+from aria.tools.move import Move
 
 
 async def test_move_renames_file(tmp_path: Path) -> None:

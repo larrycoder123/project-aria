@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from termcoder.config import Config, ConfigError, load_config, save_setting
+from aria.config import Config, ConfigError, load_config, save_setting
 
 
 def _write(path: Path, body: str) -> None:
@@ -34,7 +34,7 @@ def test_user_config_overrides_defaults(tmp_path: Path) -> None:
 def test_project_config_overrides_user_config(tmp_path: Path) -> None:
     user_path = tmp_path / "user.toml"
     _write(user_path, 'model = "from-user"\ntemperature = 0.1\n')
-    _write(tmp_path / ".termcoder.toml", 'model = "from-project"\n')
+    _write(tmp_path / ".aria.toml", 'model = "from-project"\n')
 
     config = load_config(cwd=tmp_path, user_config_path=user_path)
     assert config.model == "from-project"

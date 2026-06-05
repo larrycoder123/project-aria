@@ -2,10 +2,10 @@
 
 import pytest
 
-from termcoder.channels.registry import build_channel, channel_names
-from termcoder.channels.telegram import TelegramChannel
-from termcoder.channels.terminal import TerminalChannel
-from termcoder.config import Config
+from aria.channels.registry import build_channel, channel_names
+from aria.channels.telegram import TelegramChannel
+from aria.channels.terminal import TerminalChannel
+from aria.config import Config
 
 
 def test_builds_terminal_channel_from_config() -> None:

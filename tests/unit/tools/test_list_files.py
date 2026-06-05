@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from termcoder.models import ToolCall
-from termcoder.tools.list_files import ListFiles
+from aria.models import ToolCall
+from aria.tools.list_files import ListFiles
 
 
 async def test_lists_files_and_directories(tmp_path: Path) -> None:
