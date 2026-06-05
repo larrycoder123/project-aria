@@ -1,14 +1,21 @@
 """System-prompt assembly."""
 
 from collections.abc import Sequence
+from datetime import datetime, timezone
 
 from aria.instructions import InstructionFile
 
-DEFAULT_SYSTEM_PROMPT = (
+_BASE_PROMPT = (
     "You are ARIA (Autonomous Reasoning and Intelligent Assistant), a self-hosted personal manager. "
     "Help the user manage tasks, notes, calendar events, and information through natural language. "
     "Be concise, prefer small focused actions, and ask the user before destructive operations."
 )
+
+
+def _default_system_prompt() -> str:
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    weekday = datetime.now(timezone.utc).strftime("%A")
+    return f"{_BASE_PROMPT}\n\nToday is {weekday}, {today} (UTC). Use this when interpreting relative dates like 'today', 'this week', or 'next Monday'."
 
 
 def assemble_system_prompt(
@@ -17,7 +24,7 @@ def assemble_system_prompt(
     instruction_files: Sequence[InstructionFile] = (),
 ) -> str:
     """Return the system prompt with optional project and user instructions."""
-    parts = [DEFAULT_SYSTEM_PROMPT]
+    parts = [_default_system_prompt()]
     if instruction_files:
         parts.append(_format_instruction_files(instruction_files))
     if not custom_instructions:

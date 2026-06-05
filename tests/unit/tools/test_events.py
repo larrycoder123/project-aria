@@ -1,0 +1,132 @@
+"""Tests for calendar event tools — FakeStore, no real DB."""
+
+import json
+from datetime import datetime, timezone
+
+from aria.models import ToolCall
+from aria.storage.models import CalendarEvent
+from aria.tools.events import CreateEvent, DeleteEvent, ListEvents
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class FakeStore:
+    def __init__(self) -> None:
+        self._events: dict[int, CalendarEvent] = {}
+        self._next_id = 1
+
+    async def create_event(
+        self, *, title: str, start_time: str, end_time: str | None, description: str, location: str | None
+    ) -> CalendarEvent:
+        now = _now()
+        event = CalendarEvent(
+            id=self._next_id,
+            title=title,
+            description=description,
+            start_time=start_time,
+            end_time=end_time,
+            location=location,
+            created_at=now,
+            updated_at=now,
+        )
+        self._events[self._next_id] = event
+        self._next_id += 1
+        return event
+
+    async def list_events(self, *, from_date: str | None, to_date: str | None) -> list[CalendarEvent]:
+        events = sorted(self._events.values(), key=lambda e: e.start_time)
+        if from_date:
+            events = [e for e in events if e.start_time >= from_date]
+        if to_date:
+            events = [e for e in events if e.start_time <= to_date]
+        return events
+
+    async def delete_event(self, id: int) -> bool:
+        return self._events.pop(id, None) is not None
+
+    async def create_task(self, **_: object) -> object: ...  # type: ignore[return]
+    async def list_tasks(self, **_: object) -> list[object]: return []
+    async def update_task(self, *_: object, **__: object) -> object: ...  # type: ignore[return]
+    async def delete_task(self, *_: object) -> bool: return False
+    async def create_note(self, **_: object) -> object: ...  # type: ignore[return]
+    async def list_notes(self, **_: object) -> list[object]: return []
+    async def update_note(self, *_: object, **__: object) -> object: ...  # type: ignore[return]
+    async def delete_note(self, *_: object) -> bool: return False
+
+
+def _call(tool: str, args: dict[str, object]) -> ToolCall:
+    return ToolCall(id="e1", name=tool, arguments=json.dumps(args))
+
+
+async def test_create_event() -> None:
+    store = FakeStore()
+    result = await CreateEvent(store).run(
+        _call("create_event", {"title": "Standup", "start_time": "2026-06-10T09:00"})
+    )
+    assert result.is_error is False
+    assert "Standup" in result.content
+    assert "2026-06-10T09:00" in result.content
+
+
+async def test_create_event_with_all_fields() -> None:
+    store = FakeStore()
+    result = await CreateEvent(store).run(
+        _call(
+            "create_event",
+            {
+                "title": "Meeting",
+                "start_time": "2026-06-10T14:00",
+                "end_time": "2026-06-10T15:00",
+                "description": "Quarterly review",
+                "location": "Room B",
+            },
+        )
+    )
+    assert result.is_error is False
+    assert "Room B" in result.content
+    assert "2026-06-10T15:00" in result.content
+
+
+async def test_create_event_missing_start_time() -> None:
+    store = FakeStore()
+    result = await CreateEvent(store).run(_call("create_event", {"title": "No time"}))
+    assert result.is_error is True
+
+
+async def test_list_events_empty() -> None:
+    store = FakeStore()
+    result = await ListEvents(store).run(_call("list_events", {}))
+    assert "No events" in result.content
+
+
+async def test_list_events_shows_results() -> None:
+    store = FakeStore()
+    await store.create_event(title="A", start_time="2026-06-01T10:00", end_time=None, description="", location=None)
+    await store.create_event(title="B", start_time="2026-06-02T10:00", end_time=None, description="", location=None)
+    result = await ListEvents(store).run(_call("list_events", {}))
+    assert "A" in result.content
+    assert "B" in result.content
+
+
+async def test_list_events_with_date_filter() -> None:
+    store = FakeStore()
+    await store.create_event(title="Past", start_time="2026-01-01T10:00", end_time=None, description="", location=None)
+    await store.create_event(title="Future", start_time="2026-12-01T10:00", end_time=None, description="", location=None)
+    result = await ListEvents(store).run(_call("list_events", {"from_date": "2026-06-01"}))
+    assert "Future" in result.content
+    assert "Past" not in result.content
+
+
+async def test_delete_event() -> None:
+    store = FakeStore()
+    event = await store.create_event(title="Gone", start_time="2026-07-01T10:00", end_time=None, description="", location=None)
+    result = await DeleteEvent(store).run(_call("delete_event", {"id": event.id}))
+    assert result.is_error is False
+
+
+async def test_delete_event_not_found() -> None:
+    store = FakeStore()
+    result = await DeleteEvent(store).run(_call("delete_event", {"id": 99}))
+    assert result.is_error is True
