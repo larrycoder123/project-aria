@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import assert_never
 
+import platformdirs
+
 from aria.agent.loop import Agent
 from aria.agent.prompt import assemble_system_prompt
 from aria.commands.context import CommandContext
@@ -18,7 +20,8 @@ from aria.permissions import allow_all, allow_readonly, ask_each
 from aria.providers.registry import build_provider
 from aria.skills import SkillCatalog, discover_skills
 from aria.skills.tool import ActivateSkill
-from aria.tools.builtins import builtin_tools
+from aria.storage.sqlite import SQLiteStore
+from aria.tools.builtins import builtin_tools, storage_tools
 from aria.tools.registry import Registry
 
 
@@ -40,7 +43,9 @@ def build(
 ) -> AppContext:
     provider = build_provider(config)
     skills = discover_skills(cwd)
-    tools = list(builtin_tools())
+    db_path = Path(platformdirs.user_data_dir("aria")) / "aria.db"
+    store = SQLiteStore(db_path)
+    tools = list(builtin_tools()) + list(storage_tools(store))
     if skills.skills:
         tools.append(ActivateSkill(skills))
     registry = Registry(tools)
