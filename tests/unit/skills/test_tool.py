@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from termcoder.models import ToolCall
-from termcoder.skills import ActivateSkill, Skill, SkillCatalog
+from aria.models import ToolCall
+from aria.skills import ActivateSkill, Skill, SkillCatalog
 
 
 def _tool(tmp_path: Path) -> ActivateSkill:

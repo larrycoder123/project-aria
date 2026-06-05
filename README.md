@@ -1,13 +1,12 @@
-<h3 align="center">termcoder</h3>
+<h3 align="center">ARIA</h3>
 
 <p align="center">
-  An open-source terminal coding agent in Python.<br>
-  Small enough to understand, useful enough to run on a real project.
+  An open-source, self-hosted personal manager powered by LLMs.<br>Interact via natural language from any device.
 </p>
 
 <p align="center">
-  <a href="https://github.com/nattergabriel/termcoder/actions/workflows/ci.yml"><img src="https://github.com/nattergabriel/termcoder/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/nattergabriel/termcoder/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
+  <a href="https://github.com/CodedbyEli/aria/actions/workflows/ci.yml"><img src="https://github.com/CodedbyEli/aria/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/CodedbyEli/aria/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.13%2B-blue.svg" alt="Python 3.13+" /></a>
 </p>
 
@@ -15,63 +14,146 @@
 
 ## What it is
 
-termcoder is a local coding agent and a readable reference implementation of one. It is built to be useful on real projects while staying small enough that the full agent loop, provider layer, tool system, permission flow, and channel system can be understood without digging through a large framework.
+ARIA (Autonomous Reasoning and Intelligent Assistant) is a modular, self-hosted personal manager. Interact with it through natural language from any device — terminal, Telegram, or a web interface. It uses LLMs to understand your input and automatically organizes tasks, calendar events, notes, and more into a structured knowledge base. It also manages itself through scheduled jobs like daily briefings, reviews, and maintenance.
 
-The goal is not to out-feature mature tools like Claude Code, Codex, or OpenCode. It is a focused open-source project for learning, experimentation, and demonstrating how a practical coding-agent harness can be designed.
+The core idea is modularity: all components follow standardized schemas so anyone can easily build and share their own modules — connectors (Gmail, Google Calendar), channels (Telegram, web app), or other extensions.
 
-## Features
+## What's working
 
-- Ask for code changes or codebase explanations from a terminal chat.
-- Use the terminal channel by default, or connect through a single Telegram bot chat.
-- Watch streamed responses and live tool-call status while the agent works.
-- Let the agent read, list, search, create, edit, move, and delete files, and run project commands.
-- Choose the approval style that fits the task: confirm every action, auto-allow read-only inspection, or run fully trusted.
-- Use OpenAI, Anthropic, or an OpenAI-compatible endpoint such as OpenRouter or a local server.
-- Give the agent project-specific guidance with `AGENTS.md` files inherited from parent directories.
-- Add reusable local Agent Skills and activate them inline with `/skill-name`.
-- Switch provider, model, and temperature during a session with slash commands.
+### Personal manager
+- **Tasks** — create, list (with status/priority filters), update, and delete tasks persistently across sessions.
+- **Notes** — create, full-text search, update, and delete notes. Tags supported.
+- **Calendar events** — create, list (with date range filters), and delete events. ARIA knows today's date and correctly interprets "this week", "next Monday", etc.
+- All data is stored locally in a SQLite database (`~/.local/share/aria/aria.db` on Linux/Mac, `%LOCALAPPDATA%\aria\aria\aria.db` on Windows).
+
+### Infrastructure
+- **Two channels** — terminal (interactive REPL) and Telegram bot.
+- **Two LLM providers** — Anthropic and OpenAI-compatible (OpenRouter, local llama.cpp, etc.).
+- **File tools** — read, write, edit, search, list, move, delete files, and run shell commands.
+- **Permission modes** — confirm every action (`ask_each`), auto-allow reads (`allow_readonly`), or fully trusted (`allow_all`).
+- **Agent Skills** — reusable markdown-based skills discovered from `.aria/skills/`, activated inline with `/skill-name`.
+- **Slash commands** — switch provider, model, and temperature mid-session.
+- **Project instructions** — `AGENTS.md` files are loaded from the current directory upward and injected into the system prompt.
+
+## Usage examples
+
+Just talk to ARIA in natural language — German and English both work fine.
+
+### Tasks
+
+```
+Erstell eine Aufgabe: "Präsentation vorbereiten", Priorität hoch, fällig am 2026-06-20
+Add a task: "Review pull requests", priority medium
+Zeig mir alle offenen Aufgaben
+Show my high priority tasks
+Markier Aufgabe 1 als erledigt
+Update task 2: set status to in_progress
+Lösch Aufgabe 3
+```
+
+### Notes
+
+```
+Schreib eine Notiz "Projektideen" mit dem Inhalt: ARIA soll Gmail und Kalender können
+Create a note "Meeting summary" with content: Decided to go with FastAPI for the web channel. Tags: work, decisions
+Zeig alle Notizen
+Search notes for "FastAPI"
+Update note 2: add tags "archived"
+```
+
+### Calendar
+
+```
+Erstell einen Termin: "Team Meeting" am 2026-06-10 um 14:00
+Create an event: "Doctor appointment" on 2026-06-15 at 09:00, ends at 09:30, location: "City clinic"
+Was steht diese Woche in meinem Kalender?
+Show all events in June 2026
+Lösch Termin 1
+```
+
+ARIA always knows today's date, so relative expressions like "this week", "next Monday", or "morgen" work correctly.
+
+## Roadmap
+
+### Phase B — Connectors
+Read and write data from external services:
+- `connectors/gmail.py` — read inbox, send email via Gmail API (OAuth2)
+- `connectors/google_calendar.py` — sync events to/from Google Calendar
+
+### Phase C — Scheduled jobs
+ARIA runs tasks autonomously on a schedule:
+- Daily briefing (summarize open tasks + today's calendar)
+- Weekly review (what was done, what's overdue)
+- Configurable via `.aria.toml` under `[scheduler]`, powered by APScheduler
+
+### Phase D — Web channel
+Browser-based interface for mobile access:
+- `channels/web.py` — FastAPI + WebSocket/SSE for streaming responses
+- Minimal HTML/JS frontend served by the same process
+- Simple token-based auth
+
+### Phase E — Module schema & community contributions
+Make it easy for anyone to add connectors, channels, or tools:
+- Document the `Tool`, `Channel`, `Connector` Protocols in `CONTRIBUTING.md`
+- Provide starter templates in `modules/`
+- Discovery from `.aria/modules/` (same pattern as skills)
 
 ## Run from source
 
 ```bash
 uv sync
-export OPENAI_API_KEY="..."
-uv run termcoder
 ```
 
-To use Anthropic instead:
+Set your API key (add to your shell profile to make it permanent):
 
 ```bash
-export ANTHROPIC_API_KEY="..."
-uv run termcoder
-/provider anthropic
-/model <anthropic-model>
+# Anthropic (recommended)
+export ANTHROPIC_API_KEY="sk-ant-..."
+
+# or OpenAI
+export OPENAI_API_KEY="sk-..."
 ```
 
-OpenAI-compatible providers such as OpenRouter or local llama.cpp servers can be used by setting `OPENAI_BASE_URL`.
+Create a `.aria.toml` in the project root to configure provider and permissions:
 
-To use Telegram, create a bot with BotFather, set `channel = "telegram"` in config, and provide the token as an environment variable:
+```toml
+provider = "anthropic"
+model = "claude-sonnet-4-6"
+permission_mode = "allow_all"
+```
+
+Then start ARIA:
+
+```bash
+uv run aria
+```
+
+On Windows, use `$env:ANTHROPIC_API_KEY = "..."` in PowerShell.
+
+### Telegram
+
+Create a bot with BotFather, set `channel = "telegram"` in `.aria.toml`, and provide the token:
 
 ```bash
 export TELEGRAM_BOT_TOKEN="..."
-uv run termcoder
+uv run aria
 ```
 
 ## Configuration
 
-Configuration starts with built-in defaults, then applies `~/.config/termcoder/config.toml`, then `.termcoder.toml` in the project. Project settings override user settings. API keys and base URLs stay in environment variables.
+Configuration cascades: `.aria.toml` (project) overrides `~/.config/aria/config.toml` (user) overrides built-in defaults. API keys and tokens stay in environment variables only — never in config files.
 
 ```toml
-provider = "openai"
+provider = "anthropic"
+model = "claude-sonnet-4-6"
 channel = "terminal"
-model = "gpt-4o-mini"
 temperature = 0.7
 permission_mode = "ask_each"
 max_iterations = 25
 ```
 
-Supported `permission_mode` values are `ask_each`, `allow_readonly`, and `allow_all`.
-Supported `channel` values are `terminal` and `telegram`.
+`permission_mode`: `ask_each` | `allow_readonly` | `allow_all`  
+`channel`: `terminal` | `telegram`
 
 ## Development
 
@@ -82,7 +164,7 @@ uv run mypy .
 uv run pytest
 ```
 
-The main contract is the typed `AgentEvent` stream produced by `agent/loop.py` and consumed by channels. Providers, tools, and channels adapt at the edges; the agent core works with internal domain types instead of vendor SDK objects.
+The main contract is the typed `AgentEvent` stream produced by `agent/loop.py` and consumed by channels. Providers, tools, channels, and storage adapters sit at the edges; the agent core works with internal domain types only.
 
 ## License
 

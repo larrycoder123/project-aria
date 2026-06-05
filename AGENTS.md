@@ -4,14 +4,14 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## Project
 
-`termcoder` — an open-source coding agent in Python 3.13.
+`ARIA` — an open-source coding agent in Python 3.13.
 
 ## Commands
 
 All commands assume `uv` is installed. One-time setup after cloning: `uv sync && uv run pre-commit install`.
 
 - `uv sync` — install dependencies (also run after pulling changes to `pyproject.toml` or `uv.lock`).
-- `uv run termcoder` — launch the configured channel.
+- `uv run aria` — launch the configured channel.
 - `uv run pytest` — run the full test suite.
 - `uv run pytest tests/test_smoke.py::test_smoke` — run a single test.
 - `uv run pytest -k <pattern>` — run tests matching `<pattern>`.
@@ -35,7 +35,7 @@ Two things the loop produces that everything else consumes: `AgentEvent`s (the s
 
 The provider seam **must** support a hand-written `FakeProvider` for tests. Design the interface around that constraint, not around any specific vendor's wire format or SDK shape — most tests run against the fake with no network and no API key.
 
-Configuration loads from env (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`) for secrets and from TOML for settings, with precedence `.termcoder.toml` (project) > `~/.config/termcoder/config.toml` (user) > built-in defaults.
+Configuration loads from env (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`) for secrets and from TOML for settings, with precedence `.aria.toml` (project) > `~/.config/aria/config.toml` (user) > built-in defaults.
 
 ## Code style and conventions
 
@@ -76,8 +76,18 @@ Swap a provider, tool, permission policy, or channel without touching the agent 
 
 ## What not to add
 
-This is a deliberately small foundation. Do not introduce:
+Keep the foundation clean. Do not introduce:
 
 - Backwards-compatibility shims, feature flags, or stub interfaces for speculative future work.
-- Sandboxing, telemetry, session persistence, sub-agents, or MCP integration.
+- Sandboxing or telemetry.
 - A docs site (`mkdocs` / `sphinx`). README suffices.
+
+## Planned additions (ARIA roadmap)
+
+These are the next phases of work, in order:
+
+1. **Persistence layer** — SQLite-backed `storage/` module with schemas for `Task`, `Note`, `CalendarEvent`. Expose as agent tools (`create_task`, `list_tasks`, `create_note`, `search_notes`).
+2. **Connectors** — `connectors/gmail.py` and `connectors/google_calendar.py` using OAuth2. Follow the same Protocol + registry pattern as `providers/`.
+3. **Scheduled jobs** — APScheduler integration for daily briefing, weekly review, maintenance. Configurable via `.aria.toml` under `[scheduler]`.
+4. **Web channel** — `channels/web.py` using FastAPI + WebSocket/SSE. Serves a minimal HTML/JS frontend for mobile access.
+5. **Module schema** — document `Tool`, `Channel`, `Connector` Protocols in `CONTRIBUTING.md` with templates in `modules/` for community contributions.

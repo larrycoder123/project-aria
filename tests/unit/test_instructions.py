@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from termcoder.instructions import load_agent_instruction_files
+from aria.instructions import load_agent_instruction_files
 
 
 def test_loads_agents_files_from_parent_hierarchy_to_cwd(tmp_path: Path) -> None:

@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from termcoder.models import ToolCall
-from termcoder.tools.search import Search
+from aria.models import ToolCall
+from aria.tools.search import Search
 
 
 async def test_searches_plain_text_in_directory(tmp_path: Path) -> None:

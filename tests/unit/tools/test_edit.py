@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from termcoder.models import ToolCall
-from termcoder.tools.edit import Edit
+from aria.models import ToolCall
+from aria.tools.edit import Edit
 
 
 async def test_replaces_single_exact_match(tmp_path: Path) -> None:

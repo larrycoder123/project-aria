@@ -1,7 +1,7 @@
 """Unit tests for the conversation `State`."""
 
-from termcoder.agent.state import State
-from termcoder.models import Message
+from aria.agent.state import State
+from aria.models import Message
 
 
 def test_starts_empty() -> None:

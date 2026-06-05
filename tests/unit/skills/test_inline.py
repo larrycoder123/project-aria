@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from termcoder.skills import Skill, SkillCatalog, inject_inline_skills
+from aria.skills import Skill, SkillCatalog, inject_inline_skills
 
 
 def _catalog(tmp_path: Path) -> SkillCatalog:

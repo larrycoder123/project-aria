@@ -12,8 +12,8 @@ stream first.
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 
-from termcoder.events import AgentEvent
-from termcoder.models import Message, ToolSchema
+from aria.events import AgentEvent
+from aria.models import Message, ToolSchema
 
 
 @dataclass

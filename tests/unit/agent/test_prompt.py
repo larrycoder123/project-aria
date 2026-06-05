@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from termcoder.agent.prompt import DEFAULT_SYSTEM_PROMPT, assemble_system_prompt
-from termcoder.instructions import InstructionFile
+from aria.agent.prompt import DEFAULT_SYSTEM_PROMPT, assemble_system_prompt
+from aria.instructions import InstructionFile
 
 
 def test_default_when_no_custom_instructions() -> None:

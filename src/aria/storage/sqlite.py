@@ -1,0 +1,290 @@
+"""SQLite-backed Store implementation."""
+
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+import aiosqlite
+
+from aria.storage.models import CalendarEvent, Note, Task
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class SQLiteStore:
+    """Persists tasks, notes, and calendar events in a local SQLite database."""
+
+    def __init__(self, db_path: Path) -> None:
+        self._db_path = db_path
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._init_schema()
+
+    def _init_schema(self) -> None:
+        with sqlite3.connect(self._db_path) as conn:
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS tasks (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title       TEXT NOT NULL,
+                    description TEXT NOT NULL DEFAULT '',
+                    status      TEXT NOT NULL DEFAULT 'todo',
+                    priority    TEXT NOT NULL DEFAULT 'medium',
+                    due_date    TEXT,
+                    created_at  TEXT NOT NULL,
+                    updated_at  TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS notes (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title       TEXT NOT NULL,
+                    content     TEXT NOT NULL,
+                    tags        TEXT NOT NULL DEFAULT '',
+                    created_at  TEXT NOT NULL,
+                    updated_at  TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS events (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title       TEXT NOT NULL,
+                    description TEXT NOT NULL DEFAULT '',
+                    start_time  TEXT NOT NULL,
+                    end_time    TEXT,
+                    location    TEXT,
+                    created_at  TEXT NOT NULL,
+                    updated_at  TEXT NOT NULL
+                );
+            """)
+
+    # --- Tasks ---
+
+    async def create_task(
+        self, *, title: str, description: str, priority: str, due_date: str | None
+    ) -> Task:
+        now = _now()
+        async with aiosqlite.connect(self._db_path) as db:
+            cursor = await db.execute(
+                "INSERT INTO tasks (title, description, priority, due_date, status, created_at, updated_at)"
+                " VALUES (?, ?, ?, ?, 'todo', ?, ?)",
+                (title, description, priority, due_date, now, now),
+            )
+            await db.commit()
+            assert cursor.lastrowid is not None
+            row_id = cursor.lastrowid
+        return Task(
+            id=row_id,
+            title=title,
+            description=description,
+            status="todo",
+            priority=priority,
+            due_date=due_date,
+            created_at=now,
+            updated_at=now,
+        )
+
+    async def list_tasks(self, *, status: str | None, priority: str | None) -> list[Task]:
+        clauses: list[str] = []
+        params: list[object] = []
+        if status is not None:
+            clauses.append("status = ?")
+            params.append(status)
+        if priority is not None:
+            clauses.append("priority = ?")
+            params.append(priority)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        async with aiosqlite.connect(self._db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(
+                f"SELECT * FROM tasks {where} ORDER BY priority DESC, due_date ASC, created_at ASC",
+                params,
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [_row_to_task(row) for row in rows]
+
+    async def update_task(
+        self,
+        id: int,
+        *,
+        status: str | None,
+        title: str | None,
+        description: str | None,
+        priority: str | None,
+        due_date: str | None,
+    ) -> Task | None:
+        updates: dict[str, object] = {}
+        if status is not None:
+            updates["status"] = status
+        if title is not None:
+            updates["title"] = title
+        if description is not None:
+            updates["description"] = description
+        if priority is not None:
+            updates["priority"] = priority
+        if due_date is not None:
+            updates["due_date"] = due_date
+        now = _now()
+        updates["updated_at"] = now
+        set_clause = ", ".join(f"{k} = ?" for k in updates)
+        params: list[object] = [*updates.values(), id]
+        async with aiosqlite.connect(self._db_path) as db:
+            db.row_factory = aiosqlite.Row
+            await db.execute(f"UPDATE tasks SET {set_clause} WHERE id = ?", params)
+            await db.commit()
+            async with db.execute("SELECT * FROM tasks WHERE id = ?", (id,)) as cursor:
+                row = await cursor.fetchone()
+        return _row_to_task(row) if row is not None else None
+
+    async def delete_task(self, id: int) -> bool:
+        async with aiosqlite.connect(self._db_path) as db:
+            cursor = await db.execute("DELETE FROM tasks WHERE id = ?", (id,))
+            await db.commit()
+            return cursor.rowcount > 0
+
+    # --- Notes ---
+
+    async def create_note(self, *, title: str, content: str, tags: str) -> Note:
+        now = _now()
+        async with aiosqlite.connect(self._db_path) as db:
+            cursor = await db.execute(
+                "INSERT INTO notes (title, content, tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+                (title, content, tags, now, now),
+            )
+            await db.commit()
+            assert cursor.lastrowid is not None
+            row_id = cursor.lastrowid
+        return Note(id=row_id, title=title, content=content, tags=tags, created_at=now, updated_at=now)
+
+    async def list_notes(self, *, query: str | None) -> list[Note]:
+        if query:
+            pattern = f"%{query}%"
+            sql = "SELECT * FROM notes WHERE title LIKE ? OR content LIKE ? OR tags LIKE ? ORDER BY updated_at DESC"
+            params: tuple[object, ...] = (pattern, pattern, pattern)
+        else:
+            sql = "SELECT * FROM notes ORDER BY updated_at DESC"
+            params = ()
+        async with aiosqlite.connect(self._db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(sql, params) as cursor:
+                rows = await cursor.fetchall()
+        return [_row_to_note(row) for row in rows]
+
+    async def update_note(
+        self, id: int, *, title: str | None, content: str | None, tags: str | None
+    ) -> Note | None:
+        updates: dict[str, object] = {}
+        if title is not None:
+            updates["title"] = title
+        if content is not None:
+            updates["content"] = content
+        if tags is not None:
+            updates["tags"] = tags
+        now = _now()
+        updates["updated_at"] = now
+        set_clause = ", ".join(f"{k} = ?" for k in updates)
+        params: list[object] = [*updates.values(), id]
+        async with aiosqlite.connect(self._db_path) as db:
+            db.row_factory = aiosqlite.Row
+            await db.execute(f"UPDATE notes SET {set_clause} WHERE id = ?", params)
+            await db.commit()
+            async with db.execute("SELECT * FROM notes WHERE id = ?", (id,)) as cursor:
+                row = await cursor.fetchone()
+        return _row_to_note(row) if row is not None else None
+
+    async def delete_note(self, id: int) -> bool:
+        async with aiosqlite.connect(self._db_path) as db:
+            cursor = await db.execute("DELETE FROM notes WHERE id = ?", (id,))
+            await db.commit()
+            return cursor.rowcount > 0
+
+    # --- Calendar events ---
+
+    async def create_event(
+        self,
+        *,
+        title: str,
+        start_time: str,
+        end_time: str | None,
+        description: str,
+        location: str | None,
+    ) -> CalendarEvent:
+        now = _now()
+        async with aiosqlite.connect(self._db_path) as db:
+            cursor = await db.execute(
+                "INSERT INTO events (title, description, start_time, end_time, location, created_at, updated_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (title, description, start_time, end_time, location, now, now),
+            )
+            await db.commit()
+            assert cursor.lastrowid is not None
+            row_id = cursor.lastrowid
+        return CalendarEvent(
+            id=row_id,
+            title=title,
+            description=description,
+            start_time=start_time,
+            end_time=end_time,
+            location=location,
+            created_at=now,
+            updated_at=now,
+        )
+
+    async def list_events(
+        self, *, from_date: str | None, to_date: str | None
+    ) -> list[CalendarEvent]:
+        clauses: list[str] = []
+        params: list[object] = []
+        if from_date is not None:
+            clauses.append("start_time >= ?")
+            params.append(from_date)
+        if to_date is not None:
+            clauses.append("start_time <= ?")
+            params.append(to_date)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        async with aiosqlite.connect(self._db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(
+                f"SELECT * FROM events {where} ORDER BY start_time ASC", params
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [_row_to_event(row) for row in rows]
+
+    async def delete_event(self, id: int) -> bool:
+        async with aiosqlite.connect(self._db_path) as db:
+            cursor = await db.execute("DELETE FROM events WHERE id = ?", (id,))
+            await db.commit()
+            return cursor.rowcount > 0
+
+
+def _row_to_task(row: aiosqlite.Row) -> Task:
+    return Task(
+        id=row["id"],
+        title=row["title"],
+        description=row["description"],
+        status=row["status"],
+        priority=row["priority"],
+        due_date=row["due_date"],
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+    )
+
+
+def _row_to_note(row: aiosqlite.Row) -> Note:
+    return Note(
+        id=row["id"],
+        title=row["title"],
+        content=row["content"],
+        tags=row["tags"],
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+    )
+
+
+def _row_to_event(row: aiosqlite.Row) -> CalendarEvent:
+    return CalendarEvent(
+        id=row["id"],
+        title=row["title"],
+        description=row["description"],
+        start_time=row["start_time"],
+        end_time=row["end_time"],
+        location=row["location"],
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+    )

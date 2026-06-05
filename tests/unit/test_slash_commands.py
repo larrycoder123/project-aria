@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 import pytest
 
-from termcoder.commands.registry import (
+from aria.commands.registry import (
     SlashCommand,
     SlashCommandError,
     SlashCommands,
