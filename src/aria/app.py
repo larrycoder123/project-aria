@@ -34,6 +34,7 @@ class AppContext:
     """Runtime objects for one channel session."""
 
     agent: Agent
+    scheduler_agent: Agent
     config: Config
     slash_commands: SlashCommands
     skills: SkillCatalog
@@ -64,14 +65,22 @@ def build(
         tools.append(ActivateSkill(skills))
     registry = Registry(tools)
     instruction_files = load_agent_instruction_files(cwd)
+    system_prompt = assemble_system_prompt(
+        config.system_prompt,
+        instruction_files=instruction_files,
+    )
     agent = Agent(
         provider=provider,
         registry=registry,
         check_permission=_permission_check(config, prompt_user, registry),
-        system_prompt=assemble_system_prompt(
-            config.system_prompt,
-            instruction_files=instruction_files,
-        ),
+        system_prompt=system_prompt,
+        max_iterations=config.max_iterations,
+    )
+    scheduler_agent = Agent(
+        provider=provider,
+        registry=registry,
+        check_permission=allow_all,
+        system_prompt=system_prompt,
         max_iterations=config.max_iterations,
     )
     command_context = CommandContext(
@@ -86,7 +95,13 @@ def build(
             temperature_command(command_context),
         ]
     )
-    return AppContext(agent=agent, config=config, slash_commands=slash_commands, skills=skills)
+    return AppContext(
+        agent=agent,
+        scheduler_agent=scheduler_agent,
+        config=config,
+        slash_commands=slash_commands,
+        skills=skills,
+    )
 
 
 def _permission_check(

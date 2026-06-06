@@ -106,13 +106,21 @@ First-time setup:
 2. Add to your shell profile: `export GOOGLE_CLIENT_ID="..."` and `export GOOGLE_CLIENT_SECRET="..."`
 3. Tell ARIA: `"Please authenticate Google"` → browser opens → grant consent → done.
 
-## Roadmap
+### Scheduled jobs (Phase C)
 
-### Phase C — Scheduled jobs
-ARIA runs tasks autonomously on a schedule:
-- Daily briefing (summarize open tasks + today's calendar)
-- Weekly review (what was done, what's overdue)
-- Configurable via `.aria.toml` under `[scheduler]`, powered by APScheduler
+ARIA runs agent turns autonomously on a cron schedule and sends the output to the configured channel. Enable in `.aria.toml`:
+
+```toml
+scheduler_daily_briefing = "08:00"    # every day at 08:00 UTC
+scheduler_weekly_review = "Monday 09:00"  # every Monday at 09:00 UTC
+```
+
+- **Daily briefing** — lists open tasks and today's calendar events (Google Calendar if authenticated, local otherwise)
+- **Weekly review** — lists tasks completed this week, tasks in progress, and overdue tasks
+- Jobs run in the background alongside the normal channel loop; if neither key is set, no scheduler is started
+- On Telegram, briefings arrive as bot messages; on Terminal, they print to stdout
+
+## Roadmap
 
 ### Phase D — Web channel
 Browser-based interface for mobile access:

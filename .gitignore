@@ -15,7 +15,6 @@ wheels/
 .ruff_cache/
 
 .DS_Store
-.claude
 .agents
 CLAUDE_CONTEXT.md
 .aria.toml
