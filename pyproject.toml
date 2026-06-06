@@ -8,6 +8,8 @@ license = { file = "LICENSE" }
 dependencies = [
     "anthropic",
     "aiosqlite",
+    "google-api-python-client>=2.130",
+    "google-auth-oauthlib>=1.2",
     "openai",
     "platformdirs",
     "prompt_toolkit",

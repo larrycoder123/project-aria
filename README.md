@@ -23,8 +23,17 @@ The core idea is modularity: all components follow standardized schemas so anyon
 ### Personal manager
 - **Tasks** — create, list (with status/priority filters), update, and delete tasks persistently across sessions.
 - **Notes** — create, full-text search, update, and delete notes. Tags supported.
-- **Calendar events** — create, list (with date range filters), and delete events. ARIA knows today's date and correctly interprets "this week", "next Monday", etc.
-- All data is stored locally in a SQLite database (`~/.local/share/aria/aria.db` on Linux/Mac, `%LOCALAPPDATA%\aria\aria\aria.db` on Windows).
+- **Calendar events (local)** — create, list (with date range filters), and delete events stored in the local database.
+- All local data is stored in a SQLite database (`~/.local/share/aria/aria.db` on Linux/Mac, `%LOCALAPPDATA%\aria\aria\aria.db` on Windows).
+- ARIA always knows today's date and correctly interprets "this week", "next Monday", "morgen", etc.
+
+### Google integration (Phase B)
+Requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` environment variables (from Google Cloud Console). On first use, ARIA opens a browser for OAuth2 consent and stores the token locally.
+
+- **Gmail** — list inbox, read full emails, send emails, search with Gmail query syntax.
+- **Google Calendar** — list events (with date range filter), create events (all-day or timed), delete events.
+
+Tools activated automatically when the env vars are set. Call `authenticate_google` once to complete the OAuth flow.
 
 ### Infrastructure
 - **Two channels** — terminal (interactive REPL) and Telegram bot.
@@ -61,7 +70,7 @@ Search notes for "FastAPI"
 Update note 2: add tags "archived"
 ```
 
-### Calendar
+### Calendar (local)
 
 ```
 Erstell einen Termin: "Team Meeting" am 2026-06-10 um 14:00
@@ -73,12 +82,31 @@ Lösch Termin 1
 
 ARIA always knows today's date, so relative expressions like "this week", "next Monday", or "morgen" work correctly.
 
-## Roadmap
+### Gmail (requires Google OAuth setup)
 
-### Phase B — Connectors
-Read and write data from external services:
-- `connectors/gmail.py` — read inbox, send email via Gmail API (OAuth2)
-- `connectors/google_calendar.py` — sync events to/from Google Calendar
+```
+Zeig mir meine letzten 10 Emails
+Show unread emails
+Read email <id>
+Search emails for "invoice"
+Send an email to alice@example.com: subject "Hello", body "How are you?"
+```
+
+### Google Calendar (requires Google OAuth setup)
+
+```
+Was steht diese Woche in meinem Google Kalender?
+Show my Google Calendar events for June 2026
+Create a Google Calendar event: "Sprint Review" on 2026-06-15 at 14:00, ends at 15:00
+Lösch Google Kalender Termin <id>
+```
+
+First-time setup:
+1. Create a project in [Google Cloud Console](https://console.cloud.google.com/), enable Gmail API and Google Calendar API, and create an OAuth 2.0 Client ID (Desktop app type).
+2. Add to your shell profile: `export GOOGLE_CLIENT_ID="..."` and `export GOOGLE_CLIENT_SECRET="..."`
+3. Tell ARIA: `"Please authenticate Google"` → browser opens → grant consent → done.
+
+## Roadmap
 
 ### Phase C — Scheduled jobs
 ARIA runs tasks autonomously on a schedule:
@@ -112,6 +140,10 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 
 # or OpenAI
 export OPENAI_API_KEY="sk-..."
+
+# Optional: Google integration (Gmail + Google Calendar)
+export GOOGLE_CLIENT_ID="..."
+export GOOGLE_CLIENT_SECRET="..."
 ```
 
 Create a `.aria.toml` in the project root to configure provider and permissions:
