@@ -1,5 +1,6 @@
 """Application composition root."""
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import assert_never
@@ -14,6 +15,9 @@ from aria.commands.provider import provider_command
 from aria.commands.registry import SlashCommands
 from aria.commands.temperature import temperature_command
 from aria.config import Config, default_user_config_path
+from aria.connectors.gcalendar import GCalendarConnector
+from aria.connectors.gmail import GmailConnector
+from aria.connectors.google_auth import GoogleAuthManager
 from aria.instructions import load_agent_instruction_files
 from aria.models import PermissionCheck
 from aria.permissions import allow_all, allow_readonly, ask_each
@@ -21,7 +25,7 @@ from aria.providers.registry import build_provider
 from aria.skills import SkillCatalog, discover_skills
 from aria.skills.tool import ActivateSkill
 from aria.storage.sqlite import SQLiteStore
-from aria.tools.builtins import builtin_tools, storage_tools
+from aria.tools.builtins import builtin_tools, gcalendar_tools, gmail_tools, storage_tools
 from aria.tools.registry import Registry
 
 
@@ -46,6 +50,16 @@ def build(
     db_path = Path(platformdirs.user_data_dir("aria")) / "aria.db"
     store = SQLiteStore(db_path)
     tools = list(builtin_tools()) + list(storage_tools(store))
+
+    client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
+    client_secret = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+    if client_id and client_secret:
+        token_path = Path(platformdirs.user_data_dir("aria")) / "tokens" / "google.json"
+        auth = GoogleAuthManager(token_path, client_id, client_secret)
+        gmail = GmailConnector(auth)
+        gcal = GCalendarConnector(auth)
+        tools += list(gmail_tools(gmail, auth))
+        tools += list(gcalendar_tools(gcal))
     if skills.skills:
         tools.append(ActivateSkill(skills))
     registry = Registry(tools)

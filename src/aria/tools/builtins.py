@@ -1,10 +1,15 @@
 """Built-in tool registration."""
 
+from aria.connectors.gcalendar import GCalendarConnector
+from aria.connectors.gmail import GmailConnector
+from aria.connectors.google_auth import GoogleAuthManager
 from aria.storage.protocol import Store
 from aria.tools.bash import Bash
 from aria.tools.delete import Delete
 from aria.tools.edit import Edit
 from aria.tools.events import CreateEvent, DeleteEvent, ListEvents
+from aria.tools.gmail import AuthenticateGoogle, ListEmails, ReadEmail, SearchEmails, SendEmail
+from aria.tools.google_calendar import CreateGoogleEvent, DeleteGoogleEvent, ListGoogleEvents
 from aria.tools.list_files import ListFiles
 from aria.tools.move import Move
 from aria.tools.notes import CreateNote, DeleteNote, ListNotes, UpdateNote
@@ -41,4 +46,22 @@ def storage_tools(store: Store) -> tuple[Tool, ...]:
         CreateEvent(store),
         ListEvents(store),
         DeleteEvent(store),
+    )
+
+
+def gmail_tools(connector: GmailConnector, auth: GoogleAuthManager) -> tuple[Tool, ...]:
+    return (
+        AuthenticateGoogle(auth),
+        ListEmails(connector),
+        ReadEmail(connector),
+        SendEmail(connector),
+        SearchEmails(connector),
+    )
+
+
+def gcalendar_tools(connector: GCalendarConnector) -> tuple[Tool, ...]:
+    return (
+        ListGoogleEvents(connector),
+        CreateGoogleEvent(connector),
+        DeleteGoogleEvent(connector),
     )

@@ -32,18 +32,18 @@ def test_max_iterations_flows_from_config_to_agent(
 def test_default_tools_are_registered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
 
     ctx = build(Config(), _stub_prompt, cwd=tmp_path / "project")
 
     assert {schema.name for schema in ctx.agent.registry.schemas()} == {
-        "read",
-        "write",
-        "edit",
-        "bash",
-        "search",
-        "list_files",
-        "move",
-        "delete",
+        # built-ins
+        "read", "write", "edit", "bash", "search", "list_files", "move", "delete",
+        # storage tools (Phase A)
+        "create_task", "list_tasks", "update_task", "delete_task",
+        "create_note", "list_notes", "update_note", "delete_note",
+        "create_event", "list_events", "delete_event",
     }
 
 
@@ -52,7 +52,7 @@ def test_activate_skill_tool_is_registered_when_skills_exist(
 ) -> None:
     monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    skill = tmp_path / "project" / ".aria/ / "skills" / "python-testing" / "SKILL.md"
+    skill = tmp_path / "project" / ".aria" / "skills" / "python-testing" / "SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text(
         "---\nname: python-testing\ndescription: Write Python tests.\n---\nUse pytest.\n",

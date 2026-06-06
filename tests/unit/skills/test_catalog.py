@@ -22,7 +22,7 @@ def test_discover_skills_loads_valid_skill_metadata_and_body(
     project = tmp_path / "project"
     monkeypatch.setenv("HOME", str(home))
     _write_skill(
-        project / ".aria/ / "skills" / "python-testing" / "SKILL.md",
+        project / ".aria" / "skills" / "python-testing" / "SKILL.md",
         name="python-testing",
         description="Write Python tests.",
         body="# Python Testing\nUse pytest.",
@@ -45,9 +45,9 @@ def test_discover_skills_applies_documented_collision_precedence(
     monkeypatch.setenv("HOME", str(home))
     locations = (
         home / ".agents" / "skills" / "same" / "SKILL.md",
-        home / ".aria/ / "skills" / "same" / "SKILL.md",
+        home / ".aria" / "skills" / "same" / "SKILL.md",
         project / ".agents" / "skills" / "same" / "SKILL.md",
-        project / ".aria/ / "skills" / "same" / "SKILL.md",
+        project / ".aria" / "skills" / "same" / "SKILL.md",
     )
     for index, location in enumerate(locations):
         _write_skill(
@@ -69,10 +69,10 @@ def test_discover_skills_skips_malformed_and_incomplete_files(
     home = tmp_path / "home"
     project = tmp_path / "project"
     monkeypatch.setenv("HOME", str(home))
-    malformed = project / ".aria/ / "skills" / "bad" / "SKILL.md"
+    malformed = project / ".aria" / "skills" / "bad" / "SKILL.md"
     malformed.parent.mkdir(parents=True)
     malformed.write_text("name: bad\n", encoding="utf-8")
-    missing_description = project / ".aria/ / "skills" / "missing" / "SKILL.md"
+    missing_description = project / ".aria" / "skills" / "missing" / "SKILL.md"
     missing_description.parent.mkdir(parents=True)
     missing_description.write_text("---\nname: missing\n---\nbody\n", encoding="utf-8")
 

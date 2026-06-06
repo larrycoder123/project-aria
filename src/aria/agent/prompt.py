@@ -18,13 +18,18 @@ def _default_system_prompt() -> str:
     return f"{_BASE_PROMPT}\n\nToday is {weekday}, {today} (UTC). Use this when interpreting relative dates like 'today', 'this week', or 'next Monday'."
 
 
+# Evaluated at import time so Agent's dataclass default is a fixed string.
+# app.py calls assemble_system_prompt() directly for a fresh timestamp each run.
+DEFAULT_SYSTEM_PROMPT: str = _default_system_prompt()
+
+
 def assemble_system_prompt(
     custom_instructions: str | None = None,
     *,
     instruction_files: Sequence[InstructionFile] = (),
 ) -> str:
     """Return the system prompt with optional project and user instructions."""
-    parts = [_default_system_prompt()]
+    parts = [DEFAULT_SYSTEM_PROMPT]
     if instruction_files:
         parts.append(_format_instruction_files(instruction_files))
     if not custom_instructions:
@@ -40,5 +45,5 @@ def _format_instruction_files(instruction_files: Sequence[InstructionFile]) -> s
         "earlier files when instructions conflict."
     ]
     for instruction_file in instruction_files:
-        sections.append(f"{instruction_file.path}:\n{instruction_file.content}")
+        sections.append(f"{instruction_file.path.as_posix()}:\n{instruction_file.content}")
     return "\n\n".join(sections)
