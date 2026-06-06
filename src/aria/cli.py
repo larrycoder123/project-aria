@@ -4,9 +4,20 @@ import asyncio
 import contextlib
 from pathlib import Path
 
-from aria.app import build
+from aria.app import AppContext, build
+from aria.channels.base import BaseChannel
 from aria.channels.registry import build_channel
 from aria.config import load_config
+from aria.scheduler import Scheduler
+
+
+async def _run(ctx: AppContext, channel: BaseChannel) -> None:
+    scheduler = Scheduler(ctx.config, ctx.scheduler_agent, channel)
+    scheduler.start()
+    try:
+        await channel.run(ctx.agent, ctx.slash_commands, ctx.skills)
+    finally:
+        scheduler.stop()
 
 
 def main() -> None:
@@ -15,7 +26,7 @@ def main() -> None:
     channel = build_channel(config)
     ctx = build(config, channel.confirm_tool, cwd=cwd)
     with contextlib.suppress(KeyboardInterrupt):
-        asyncio.run(channel.run(ctx.agent, ctx.slash_commands, ctx.skills))
+        asyncio.run(_run(ctx, channel))
 
 
 if __name__ == "__main__":

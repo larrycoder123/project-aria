@@ -44,6 +44,8 @@ class Config:
     max_iterations: int = 25
     channel: ChannelName = "terminal"
     telegram_chat_id: int | None = None
+    scheduler_daily_briefing: str | None = None
+    scheduler_weekly_review: str | None = None
 
 
 def load_config(
@@ -83,6 +85,8 @@ def _from_dict(raw: Mapping[str, Any]) -> Config:
     max_tokens_raw = raw.get("max_tokens", defaults.max_tokens)
     system_prompt_raw = raw.get("system_prompt", defaults.system_prompt)
     telegram_chat_id_raw = raw.get("telegram_chat_id", defaults.telegram_chat_id)
+    scheduler_daily_briefing_raw = raw.get("scheduler_daily_briefing", defaults.scheduler_daily_briefing)
+    scheduler_weekly_review_raw = raw.get("scheduler_weekly_review", defaults.scheduler_weekly_review)
     return Config(
         provider=_as_provider(raw.get("provider", defaults.provider)),
         model=_as_str(raw.get("model", defaults.model), "model"),
@@ -100,6 +104,14 @@ def _from_dict(raw: Mapping[str, Any]) -> Config:
             None
             if telegram_chat_id_raw is None
             else _as_int(telegram_chat_id_raw, "telegram_chat_id")
+        ),
+        scheduler_daily_briefing=(
+            None if scheduler_daily_briefing_raw is None
+            else _as_str(scheduler_daily_briefing_raw, "scheduler_daily_briefing")
+        ),
+        scheduler_weekly_review=(
+            None if scheduler_weekly_review_raw is None
+            else _as_str(scheduler_weekly_review_raw, "scheduler_weekly_review")
         ),
     )
 
