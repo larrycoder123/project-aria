@@ -32,6 +32,8 @@ def test_max_iterations_flows_from_config_to_agent(
 def test_default_tools_are_registered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
 
     ctx = build(Config(), _stub_prompt, cwd=tmp_path / "project")
 
