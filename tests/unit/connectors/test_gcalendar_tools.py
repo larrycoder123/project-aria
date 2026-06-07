@@ -1,25 +1,27 @@
 """Tests for Google Calendar tools — FakeGCalendarConnector, no real API calls."""
 
 import json
+from typing import Any
 
+from aria.connectors.gcalendar import GCalendarConnector
 from aria.models import ToolCall
 from aria.tools.google_calendar import CreateGoogleEvent, DeleteGoogleEvent, ListGoogleEvents
 
 
-def _call(tool: str, args: dict) -> ToolCall:
+def _call(tool: str, args: dict[str, Any]) -> ToolCall:
     return ToolCall(id="t1", name=tool, arguments=json.dumps(args))
 
 
-class FakeGCalendarConnector:
+class FakeGCalendarConnector(GCalendarConnector):
     """In-memory Google Calendar connector for tool tests."""
 
     def __init__(self) -> None:
-        self._events: dict[str, dict] = {}
+        self._events: dict[str, dict[str, Any]] = {}
         self._next_id = 1
 
     def list_events(
         self, *, from_date: str | None = None, to_date: str | None = None, max_results: int = 20
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         events = list(self._events.values())
         if from_date:
             events = [e for e in events if e["start"] >= from_date]
@@ -35,7 +37,7 @@ class FakeGCalendarConnector:
         end: str | None = None,
         description: str = "",
         location: str | None = None,
-    ) -> dict:
+    ) -> dict[str, Any]:
         eid = f"evt{self._next_id}"
         self._next_id += 1
         event = {

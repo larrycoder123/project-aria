@@ -1,7 +1,7 @@
 """SQLite-backed Store implementation."""
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import aiosqlite
@@ -10,7 +10,7 @@ from aria.storage.models import CalendarEvent, Note, Task
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 class SQLiteStore:
@@ -62,7 +62,8 @@ class SQLiteStore:
         now = _now()
         async with aiosqlite.connect(self._db_path) as db:
             cursor = await db.execute(
-                "INSERT INTO tasks (title, description, priority, due_date, status, created_at, updated_at)"
+                "INSERT INTO tasks "
+                "(title, description, priority, due_date, status, created_at, updated_at)"
                 " VALUES (?, ?, ?, ?, 'todo', ?, ?)",
                 (title, description, priority, due_date, now, now),
             )
@@ -144,18 +145,24 @@ class SQLiteStore:
         now = _now()
         async with aiosqlite.connect(self._db_path) as db:
             cursor = await db.execute(
-                "INSERT INTO notes (title, content, tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO notes (title, content, tags, created_at, updated_at)"
+                " VALUES (?, ?, ?, ?, ?)",
                 (title, content, tags, now, now),
             )
             await db.commit()
             assert cursor.lastrowid is not None
             row_id = cursor.lastrowid
-        return Note(id=row_id, title=title, content=content, tags=tags, created_at=now, updated_at=now)
+        return Note(
+            id=row_id, title=title, content=content, tags=tags, created_at=now, updated_at=now
+        )
 
     async def list_notes(self, *, query: str | None) -> list[Note]:
         if query:
             pattern = f"%{query}%"
-            sql = "SELECT * FROM notes WHERE title LIKE ? OR content LIKE ? OR tags LIKE ? ORDER BY updated_at DESC"
+            sql = (
+                "SELECT * FROM notes WHERE title LIKE ? OR content LIKE ? OR tags LIKE ?"
+                " ORDER BY updated_at DESC"
+            )
             params: tuple[object, ...] = (pattern, pattern, pattern)
         else:
             sql = "SELECT * FROM notes ORDER BY updated_at DESC"
@@ -208,7 +215,8 @@ class SQLiteStore:
         now = _now()
         async with aiosqlite.connect(self._db_path) as db:
             cursor = await db.execute(
-                "INSERT INTO events (title, description, start_time, end_time, location, created_at, updated_at)"
+                "INSERT INTO events "
+                "(title, description, start_time, end_time, location, created_at, updated_at)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (title, description, start_time, end_time, location, now, now),
             )

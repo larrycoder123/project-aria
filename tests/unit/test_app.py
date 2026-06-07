@@ -39,11 +39,26 @@ def test_default_tools_are_registered(tmp_path: Path, monkeypatch: pytest.Monkey
 
     assert {schema.name for schema in ctx.agent.registry.schemas()} == {
         # built-ins
-        "read", "write", "edit", "bash", "search", "list_files", "move", "delete",
+        "read",
+        "write",
+        "edit",
+        "bash",
+        "search",
+        "list_files",
+        "move",
+        "delete",
         # storage tools (Phase A)
-        "create_task", "list_tasks", "update_task", "delete_task",
-        "create_note", "list_notes", "update_note", "delete_note",
-        "create_event", "list_events", "delete_event",
+        "create_task",
+        "list_tasks",
+        "update_task",
+        "delete_task",
+        "create_note",
+        "list_notes",
+        "update_note",
+        "delete_note",
+        "create_event",
+        "list_events",
+        "delete_event",
     }
 
 

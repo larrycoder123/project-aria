@@ -1,10 +1,10 @@
 """Gmail connector — thin wrapper around the Gmail REST API."""
 
 import base64
-import email as email_lib
 from email.mime.text import MIMEText
+from typing import Any
 
-from googleapiclient.discovery import build
+from googleapiclient.discovery import Resource, build
 from googleapiclient.errors import HttpError
 
 from aria.connectors.google_auth import GoogleAuthManager
@@ -20,42 +20,51 @@ class GmailConnector:
     def __init__(self, auth: GoogleAuthManager) -> None:
         self._auth = auth
 
-    def _service(self):  # type: ignore[no-untyped-def]
+    def _service(self) -> Resource:
         return build("gmail", "v1", credentials=self._auth.get_credentials())
 
-    def list_messages(self, *, query: str = "", max_results: int = 10) -> list[dict]:
+    def list_messages(self, *, query: str = "", max_results: int = 10) -> list[dict[str, Any]]:
         """Return a list of message summaries: {id, subject, from, date, snippet}."""
         try:
             svc = self._service()
-            resp = svc.users().messages().list(
-                userId="me", q=query, maxResults=max_results
-            ).execute()
+            resp = (
+                svc.users().messages().list(userId="me", q=query, maxResults=max_results).execute()
+            )
             messages = resp.get("messages", [])
             result = []
             for msg in messages:
-                detail = svc.users().messages().get(
-                    userId="me", id=msg["id"], format="metadata",
-                    metadataHeaders=["Subject", "From", "Date"],
-                ).execute()
-                headers = {h["name"]: h["value"] for h in detail.get("payload", {}).get("headers", [])}
-                result.append({
-                    "id": detail["id"],
-                    "subject": headers.get("Subject", "(no subject)"),
-                    "from": headers.get("From", ""),
-                    "date": headers.get("Date", ""),
-                    "snippet": detail.get("snippet", ""),
-                })
+                detail = (
+                    svc.users()
+                    .messages()
+                    .get(
+                        userId="me",
+                        id=msg["id"],
+                        format="metadata",
+                        metadataHeaders=["Subject", "From", "Date"],
+                    )
+                    .execute()
+                )
+                headers = {
+                    h["name"]: h["value"] for h in detail.get("payload", {}).get("headers", [])
+                }
+                result.append(
+                    {
+                        "id": detail["id"],
+                        "subject": headers.get("Subject", "(no subject)"),
+                        "from": headers.get("From", ""),
+                        "date": headers.get("Date", ""),
+                        "snippet": detail.get("snippet", ""),
+                    }
+                )
             return result
         except HttpError as exc:
             raise GmailError(str(exc)) from exc
 
-    def get_message(self, message_id: str) -> dict:
+    def get_message(self, message_id: str) -> dict[str, Any]:
         """Return full message: {id, subject, from, to, date, body}."""
         try:
             svc = self._service()
-            detail = svc.users().messages().get(
-                userId="me", id=message_id, format="full"
-            ).execute()
+            detail = svc.users().messages().get(userId="me", id=message_id, format="full").execute()
             headers = {h["name"]: h["value"] for h in detail.get("payload", {}).get("headers", [])}
             body = _extract_body(detail.get("payload", {}))
             return {
@@ -78,12 +87,12 @@ class GmailConnector:
             msg["subject"] = subject
             raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
             sent = svc.users().messages().send(userId="me", body={"raw": raw}).execute()
-            return sent["id"]
+            return str(sent["id"])
         except HttpError as exc:
             raise GmailError(str(exc)) from exc
 
 
-def _extract_body(payload: dict) -> str:
+def _extract_body(payload: dict[str, Any]) -> str:
     """Extract plain-text body from a Gmail message payload (handles MIME parts)."""
     mime_type = payload.get("mimeType", "")
     if mime_type == "text/plain":

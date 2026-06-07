@@ -1,26 +1,32 @@
 """Tests for Gmail tools — FakeGmailConnector, no real API calls."""
 
 import json
-from pathlib import Path
+from typing import Any, cast
 from unittest.mock import MagicMock
 
+from google.oauth2.credentials import Credentials
+
+from aria.connectors.gmail import GmailConnector, GmailError
+from aria.connectors.google_auth import GoogleAuthManager
 from aria.models import ToolCall
 from aria.tools.gmail import AuthenticateGoogle, ListEmails, ReadEmail, SearchEmails, SendEmail
 
 
-def _call(tool: str, args: dict) -> ToolCall:
+def _call(tool: str, args: dict[str, Any]) -> ToolCall:
     return ToolCall(id="t1", name=tool, arguments=json.dumps(args))
 
 
-class FakeGmailConnector:
+class FakeGmailConnector(GmailConnector):
     """In-memory Gmail connector for tool tests."""
 
     def __init__(self) -> None:
-        self._messages: dict[str, dict] = {}
-        self._sent: list[dict] = []
+        self._messages: dict[str, dict[str, Any]] = {}
+        self._sent: list[dict[str, Any]] = []
         self._next_id = 1
 
-    def _add_message(self, *, subject: str, from_: str, body: str = "", snippet: str = "") -> dict:
+    def _add_message(
+        self, *, subject: str, from_: str, body: str = "", snippet: str = ""
+    ) -> dict[str, Any]:
         mid = str(self._next_id)
         self._next_id += 1
         msg = {
@@ -35,16 +41,15 @@ class FakeGmailConnector:
         self._messages[mid] = msg
         return msg
 
-    def list_messages(self, *, query: str = "", max_results: int = 10) -> list[dict]:
+    def list_messages(self, *, query: str = "", max_results: int = 10) -> list[dict[str, Any]]:
         msgs = list(self._messages.values())
         if query:
             msgs = [m for m in msgs if query.lower() in m["subject"].lower()]
         return msgs[:max_results]
 
-    def get_message(self, message_id: str) -> dict:
+    def get_message(self, message_id: str) -> dict[str, Any]:
         msg = self._messages.get(message_id)
         if msg is None:
-            from aria.connectors.gmail import GmailError
             raise GmailError(f"message {message_id} not found")
         return msg
 
@@ -55,7 +60,7 @@ class FakeGmailConnector:
         return mid
 
 
-class FakeGoogleAuthManager:
+class FakeGoogleAuthManager(GoogleAuthManager):
     """Fake auth manager — always reports authenticated."""
 
     def __init__(self, authenticated: bool = True) -> None:
@@ -64,8 +69,8 @@ class FakeGoogleAuthManager:
     def is_authenticated(self) -> bool:
         return self._authenticated
 
-    def get_credentials(self) -> MagicMock:
-        return MagicMock()
+    def get_credentials(self) -> Credentials:
+        return cast(Credentials, MagicMock())
 
 
 async def test_authenticate_google_already_done() -> None:

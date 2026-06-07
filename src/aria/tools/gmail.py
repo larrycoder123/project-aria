@@ -1,6 +1,7 @@
 """Gmail tools: authenticate, list, read, send, search."""
 
 import asyncio
+from typing import Any
 
 from aria.connectors.gmail import GmailConnector, GmailError
 from aria.connectors.google_auth import GoogleAuthManager
@@ -10,8 +11,11 @@ from aria.tools.protocol import ToolPermission
 from aria.tools.results import invalid_arguments, tool_error, tool_ok
 
 
-def _format_message(msg: dict) -> str:
-    return f"[{msg['id']}] {msg['date']}\n  From: {msg['from']}\n  Subject: {msg['subject']}\n  {msg['snippet']}"
+def _format_message(msg: dict[str, Any]) -> str:
+    return (
+        f"[{msg['id']}] {msg['date']}\n  From: {msg['from']}\n"
+        f"  Subject: {msg['subject']}\n  {msg['snippet']}"
+    )
 
 
 class AuthenticateGoogle:
@@ -38,20 +42,27 @@ class AuthenticateGoogle:
             await asyncio.to_thread(self._auth.get_credentials)
         except Exception as exc:
             return tool_error(call, f"Google authentication failed: {exc}")
-        return tool_ok(call, "Google authentication successful. Gmail and Calendar tools are now available.")
+        return tool_ok(
+            call, "Google authentication successful. Gmail and Calendar tools are now available."
+        )
 
 
 class ListEmails:
     permission: ToolPermission = "readonly"
     schema: ToolSchema = ToolSchema(
         name="list_emails",
-        description="List recent emails from Gmail. Supports Gmail search syntax in the query field.",
+        description=(
+            "List recent emails from Gmail. Supports Gmail search syntax in the query field."
+        ),
         parameters={
             "type": "object",
             "properties": {
                 "query": {
                     "type": "string",
-                    "description": "Gmail search query (e.g. 'is:unread', 'from:boss@example.com'). Empty returns recent inbox.",
+                    "description": (
+                        "Gmail search query (e.g. 'is:unread', 'from:boss@example.com'). "
+                        "Empty returns recent inbox."
+                    ),
                 },
                 "max_results": {
                     "type": "integer",
@@ -198,5 +209,7 @@ class SearchEmails:
             return tool_error(call, f"Gmail error: {exc}")
         if not messages:
             return tool_ok(call, f"No emails found for query: {query!r}")
-        lines = [f"{len(messages)} result(s) for {query!r}:"] + [_format_message(m) for m in messages]
+        lines = [f"{len(messages)} result(s) for {query!r}:"] + [
+            _format_message(m) for m in messages
+        ]
         return tool_ok(call, "\n".join(lines))

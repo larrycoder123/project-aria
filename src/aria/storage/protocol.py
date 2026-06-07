@@ -11,9 +11,7 @@ class Store(Protocol):
         self, *, title: str, description: str, priority: str, due_date: str | None
     ) -> Task: ...
 
-    async def list_tasks(
-        self, *, status: str | None, priority: str | None
-    ) -> list[Task]: ...
+    async def list_tasks(self, *, status: str | None, priority: str | None) -> list[Task]: ...
 
     async def update_task(
         self,

@@ -6,7 +6,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from aria.agent.loop import Agent
-from aria.channels.base import BaseChannel
+from aria.channels.protocol import Channel
 from aria.config import Config
 
 _DAILY_BRIEFING_PROMPT = (
@@ -26,7 +26,7 @@ _WEEKLY_REVIEW_PROMPT = (
 class Scheduler:
     """Runs APScheduler cron jobs that trigger agent turns and send output to a channel."""
 
-    def __init__(self, config: Config, agent: Agent, channel: BaseChannel) -> None:
+    def __init__(self, config: Config, agent: Agent, channel: Channel) -> None:
         self._config = config
         self._agent = agent
         self._channel = channel
