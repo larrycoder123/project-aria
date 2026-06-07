@@ -10,17 +10,20 @@ import contextlib
 import hmac
 import json
 import logging
+import os
 from collections.abc import AsyncIterator
-from typing import assert_never
+from typing import Any, assert_never
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from aria.agent.loop import Agent
 from aria.channels.web_ui import INDEX_HTML
+from aria.commands.context import CommandContext
 from aria.commands.registry import SlashCommands
+from aria.config import PermissionMode, ProviderName
 from aria.events import (
     AgentEvent,
     TextDelta,
@@ -49,6 +52,74 @@ class _PermissionIn(BaseModel):
 
     id: str
     decision: PermissionDecision
+
+
+class _SettingsIn(BaseModel):
+    """Request body for POST /api/settings: any subset of the editable settings.
+
+    Unknown providers / permission modes and out-of-range temperatures fail
+    validation here, so FastAPI returns 422 before any persistence happens.
+    """
+
+    provider: ProviderName | None = None
+    model: str | None = None
+    # Same 0.0-2.0 bound the /temperature command enforces.
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
+    permission_mode: PermissionMode | None = None
+    scheduler_daily_briefing: str | None = None
+    scheduler_weekly_review: str | None = None
+
+
+def _provider_key_status() -> dict[str, str]:
+    # Phase 3 reports only environment keys; Phase 4 adds the secrets-file fallback.
+    return {
+        "openai": "env" if os.environ.get("OPENAI_API_KEY") else "unset",
+        "anthropic": "env" if os.environ.get("ANTHROPIC_API_KEY") else "unset",
+    }
+
+
+def _settings_payload(context: CommandContext) -> dict[str, Any]:
+    """Effective settings for GET /api/settings — never includes raw key values."""
+    config = context.config
+    return {
+        "provider": config.provider,
+        "model": config.model,
+        "temperature": config.temperature,
+        "permission_mode": config.permission_mode,
+        "max_iterations": config.max_iterations,
+        "scheduler_daily_briefing": config.scheduler_daily_briefing,
+        "scheduler_weekly_review": config.scheduler_weekly_review,
+        "keys": _provider_key_status(),
+    }
+
+
+def _apply_settings(context: CommandContext, body: _SettingsIn) -> bool:
+    """Apply a settings update; return whether a restart is required.
+
+    model/temperature apply to the live agent immediately; provider, permission_mode
+    and the scheduler only take effect at startup, so they persist and ask for a
+    restart. Only fields explicitly present in the request are touched.
+    """
+    provided = body.model_fields_set
+    if "model" in provided and body.model is not None:
+        context.set_model(body.model)
+    if "temperature" in provided and body.temperature is not None:
+        context.set_temperature(body.temperature)
+
+    restart_required = False
+    if "provider" in provided and body.provider is not None:
+        context.set_provider_persist(body.provider)
+        restart_required = True
+    if "permission_mode" in provided and body.permission_mode is not None:
+        context.set_permission_mode(body.permission_mode)
+        restart_required = True
+    if "scheduler_daily_briefing" in provided and body.scheduler_daily_briefing is not None:
+        context.set_scheduler_daily_briefing(body.scheduler_daily_briefing)
+        restart_required = True
+    if "scheduler_weekly_review" in provided and body.scheduler_weekly_review is not None:
+        context.set_scheduler_weekly_review(body.scheduler_weekly_review)
+        restart_required = True
+    return restart_required
 
 
 class WebChannel:
@@ -112,8 +183,10 @@ class WebChannel:
         agent: Agent,
         slash_commands: SlashCommands,
         skills: SkillCatalog | None = None,
+        *,
+        command_context: CommandContext | None = None,
     ) -> None:
-        app = self.build_app(agent, slash_commands, skills)
+        app = self.build_app(agent, slash_commands, skills, command_context=command_context)
         server = uvicorn.Server(
             uvicorn.Config(app, host=self._host, port=self._port, log_level="info")
         )
@@ -124,11 +197,15 @@ class WebChannel:
         agent: Agent,
         slash_commands: SlashCommands,
         skills: SkillCatalog | None = None,
+        *,
+        command_context: CommandContext | None = None,
     ) -> FastAPI:
         """Build the FastAPI app without starting a server (driven directly in tests).
 
         `slash_commands` / `skills` are part of the Channel contract; routing them
-        through the web UI is a later phase.
+        through the web UI is a later phase. When `command_context` is provided the
+        `/api/settings` read/update endpoints are mounted (the live app always passes
+        it through `run`; tests omit it to exercise the chat endpoints alone).
         """
         app = FastAPI()
 
@@ -152,6 +229,18 @@ class WebChannel:
         async def post_permission(decision: _PermissionIn) -> dict[str, str]:
             self.resolve_permission(decision.id, decision.decision)
             return {"status": "ok"}
+
+        if command_context is not None:
+            settings_ctx = command_context
+
+            @app.get("/api/settings", dependencies=[Depends(require_token)])
+            async def get_settings() -> dict[str, Any]:
+                return _settings_payload(settings_ctx)
+
+            @app.post("/api/settings", dependencies=[Depends(require_token)])
+            async def post_settings(body: _SettingsIn) -> dict[str, Any]:
+                restart_required = _apply_settings(settings_ctx, body)
+                return {**_settings_payload(settings_ctx), "restart_required": restart_required}
 
         return app
 

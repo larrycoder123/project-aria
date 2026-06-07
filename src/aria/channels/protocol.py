@@ -3,6 +3,7 @@
 from typing import Protocol
 
 from aria.agent.loop import Agent
+from aria.commands.context import CommandContext
 from aria.commands.registry import SlashCommands
 from aria.events import AgentEvent
 from aria.models import PermissionDecision, ToolCall
@@ -25,6 +26,8 @@ class Channel(Protocol):
         agent: Agent,
         slash_commands: SlashCommands,
         skills: SkillCatalog | None = None,
+        *,
+        command_context: CommandContext | None = None,
     ) -> None:
         """Run the channel until it exits."""
         ...

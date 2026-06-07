@@ -59,11 +59,64 @@ INDEX_HTML = r"""<!doctype html>
   input[type=text] { flex: 1; padding: 0.5rem; }
   button { padding: 0.5rem 1rem; }
   #token { width: 100%; margin-bottom: 0.5rem; padding: 0.4rem; box-sizing: border-box; }
+  .topbar { display: flex; align-items: baseline; gap: 1rem; }
+  .topbar h1 { margin: 0; }
+  button.link {
+    background: none; border: none; color: inherit; cursor: pointer;
+    padding: 0; font-size: 0.95rem; text-decoration: underline;
+  }
+  #settings {
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 0.8rem 1rem; margin: 0.8rem 0;
+  }
+  #settings h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
+  #settings-form label { display: block; margin: 0.5rem 0; font-size: 0.9rem; }
+  #settings-form select, #settings-form input {
+    display: block; margin-top: 0.2rem; padding: 0.35rem;
+    min-width: 14rem; max-width: 100%; box-sizing: border-box;
+  }
+  .key-status { font-size: 0.85rem; opacity: 0.8; margin: 0.6rem 0; }
+  .settings-actions { display: flex; gap: 0.7rem; align-items: center; margin-top: 0.5rem; }
+  .settings-msg { font-size: 0.9rem; opacity: 0.85; }
 </style>
 </head>
 <body>
-<h1>ARIA</h1>
+<div class="topbar">
+  <h1>ARIA</h1>
+  <button id="settings-toggle" type="button" class="link">Settings</button>
+</div>
 <input id="token" type="password" placeholder="bearer token (ARIA_WEB_TOKEN)" />
+<section id="settings" hidden>
+  <h2>Settings</h2>
+  <form id="settings-form">
+    <label>Provider
+      <select name="provider">
+        <option value="openai">openai</option>
+        <option value="anthropic">anthropic</option>
+      </select>
+    </label>
+    <label>Model <input name="model" type="text" autocomplete="off" /></label>
+    <label>Temperature <input name="temperature" type="number" min="0" max="2" step="0.1" /></label>
+    <label>Permission mode
+      <select name="permission_mode">
+        <option value="ask_each">ask_each</option>
+        <option value="allow_readonly">allow_readonly</option>
+        <option value="allow_all">allow_all</option>
+      </select>
+    </label>
+    <label>Daily briefing
+      <input name="scheduler_daily_briefing" type="text" placeholder="06:00" />
+    </label>
+    <label>Weekly review
+      <input name="scheduler_weekly_review" type="text" placeholder="Monday 07:00" />
+    </label>
+    <div id="key-status" class="key-status"></div>
+    <div class="settings-actions">
+      <button type="submit">Save</button>
+      <span id="settings-msg" class="settings-msg"></span>
+    </div>
+  </form>
+</section>
 <div id="log"></div>
 <form id="chat">
   <input id="text" type="text" placeholder="Message ARIA..." autocomplete="off" />
@@ -291,6 +344,104 @@ document.getElementById('chat').addEventListener('submit', async (e) => {
     for (const block of blocks) handleBlock(block);
   }
   endTextRun();
+});
+
+// --- Settings panel ---
+const settingsToggle = document.getElementById('settings-toggle');
+const settingsSection = document.getElementById('settings');
+const settingsForm = document.getElementById('settings-form');
+const settingsMsg = document.getElementById('settings-msg');
+const keyStatusEl = document.getElementById('key-status');
+const SETTING_FIELDS =
+  ['provider', 'model', 'permission_mode', 'scheduler_daily_briefing', 'scheduler_weekly_review'];
+let settingsLoaded = {};  // last server values, so Save sends only what changed
+
+function authHeaders(extra) {
+  return Object.assign({ 'Authorization': 'Bearer ' + tokenInput.value }, extra || {});
+}
+function renderKeyStatus(keys) {
+  keyStatusEl.textContent = 'API keys: ' +
+    Object.entries(keys).map(([p, s]) => p + ' (' + s + ')').join(', ');
+}
+function formatValidationError(body) {
+  if (body && Array.isArray(body.detail)) {
+    return body.detail.map((d) => {
+      const field = d.loc && d.loc.length ? d.loc[d.loc.length - 1] : 'value';
+      return field + ': ' + d.msg;
+    }).join('; ');
+  }
+  return 'check your values';
+}
+
+async function loadSettings() {
+  settingsMsg.textContent = 'loading...';
+  try {
+    const res = await fetch('/api/settings', { headers: authHeaders() });
+    if (!res.ok) { settingsMsg.textContent = 'failed to load (' + res.status + ')'; return; }
+    const data = await res.json();
+    settingsLoaded = data;
+    for (const name of SETTING_FIELDS) {
+      const field = settingsForm.elements[name];
+      if (field) field.value = data[name] == null ? '' : data[name];
+    }
+    const temp = settingsForm.elements['temperature'];
+    if (temp) temp.value = data.temperature == null ? '' : data.temperature;
+    renderKeyStatus(data.keys || {});
+    settingsMsg.textContent = '';
+  } catch (err) {
+    console.error('settings load failed', err);
+    settingsMsg.textContent = 'failed to load';
+  }
+}
+
+settingsToggle.addEventListener('click', () => {
+  const opening = settingsSection.hidden;
+  settingsSection.hidden = !opening;
+  if (opening) loadSettings();
+});
+
+settingsForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  // Send only changed fields: unchanged provider/permission/scheduler would
+  // otherwise trigger a spurious "restart required" notice from the server.
+  const payload = {};
+  for (const name of SETTING_FIELDS) {
+    const field = settingsForm.elements[name];
+    if (!field) continue;
+    const value = field.value.trim();
+    const original = settingsLoaded[name] == null ? '' : String(settingsLoaded[name]);
+    if (value !== '' && value !== original) payload[name] = value;
+  }
+  const temp = settingsForm.elements['temperature'];
+  if (temp && temp.value !== '') {
+    const parsed = parseFloat(temp.value);
+    if (!Number.isNaN(parsed) && parsed !== Number(settingsLoaded.temperature)) {
+      payload.temperature = parsed;
+    }
+  }
+  if (Object.keys(payload).length === 0) { settingsMsg.textContent = 'no changes'; return; }
+
+  settingsMsg.textContent = 'saving...';
+  try {
+    const res = await fetch('/api/settings', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 422) {
+      const body = await res.json().catch(() => null);
+      settingsMsg.textContent = 'invalid — ' + formatValidationError(body);
+      return;
+    }
+    if (!res.ok) { settingsMsg.textContent = 'error ' + res.status; return; }
+    const data = await res.json();
+    settingsLoaded = data;
+    renderKeyStatus(data.keys || {});
+    settingsMsg.textContent = data.restart_required ? 'saved — restart ARIA to apply' : 'saved';
+  } catch (err) {
+    console.error('settings save failed', err);
+    settingsMsg.textContent = 'failed to save';
+  }
 });
 </script>
 </body>

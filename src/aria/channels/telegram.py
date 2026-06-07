@@ -10,6 +10,7 @@ from telegram.ext import Application, ContextTypes, MessageHandler, filters
 
 from aria.agent.loop import Agent
 from aria.channels.base import BaseChannel
+from aria.commands.context import CommandContext
 from aria.commands.registry import SlashCommands
 from aria.config import ConfigError
 from aria.errors import AriaError
@@ -81,6 +82,8 @@ class TelegramChannel(BaseChannel):
         agent: Agent,
         slash_commands: SlashCommands,
         skills: SkillCatalog | None = None,
+        *,
+        command_context: CommandContext | None = None,
     ) -> None:
         """Run the Telegram polling loop until cancelled."""
         self._application.add_handler(MessageHandler(filters.TEXT, self._receive_text))
