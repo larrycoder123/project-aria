@@ -17,6 +17,9 @@ INDEX_HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0b" />
+<link rel="manifest" href="/manifest.json" />
 <title>ARIA</title>
 <style>
   :root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 16%, transparent); }
@@ -494,7 +497,64 @@ saveKeysBtn.addEventListener('click', async () => {
     keysMsg.textContent = 'failed to save';
   }
 });
+
+// --- PWA: register the service worker (app-shell cache + offline shell) ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) =>
+      console.error('service worker registration failed', err));
+  });
+}
 </script>
 </body>
 </html>
+"""
+
+
+# PWA web app manifest (served at /manifest.json) — makes ARIA installable.
+MANIFEST: dict[str, object] = {
+    "name": "ARIA",
+    "short_name": "ARIA",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#0b0b0b",
+    "theme_color": "#0b0b0b",
+    "icons": [
+        {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    ],
+}
+
+
+# App-shell service worker (served at /sw.js): precache the shell so it loads
+# offline; network-first for /api/* so auth'd/streamed responses are never stale.
+SERVICE_WORKER_JS = r"""const CACHE = 'aria-shell-v1';
+const SHELL = ['/', '/manifest.json', '/icon.svg'];
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+  self.skipWaiting();
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (url.pathname.startsWith('/api/')) {
+    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+    return;
+  }
+  event.respondWith(caches.match(event.request).then((hit) => hit || fetch(event.request)));
+});
+"""
+
+
+# Inline SVG app icon (scalable, so no binary asset ships with the app).
+ICON_SVG = r"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="36" fill="#0b0b0b" />
+  <text x="96" y="134" font-family="system-ui, sans-serif" font-size="120"
+        font-weight="700" fill="#ffffff" text-anchor="middle">A</text>
+</svg>
 """

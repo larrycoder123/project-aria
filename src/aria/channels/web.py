@@ -16,11 +16,11 @@ from typing import Any, assert_never
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from aria.agent.loop import Agent
-from aria.channels.web_ui import INDEX_HTML
+from aria.channels.web_ui import ICON_SVG, INDEX_HTML, MANIFEST, SERVICE_WORKER_JS
 from aria.commands.context import CommandContext
 from aria.commands.registry import SlashCommands
 from aria.config import PermissionMode, ProviderName
@@ -234,6 +234,20 @@ class WebChannel:
         @app.get("/", response_class=HTMLResponse)
         async def index() -> str:
             return INDEX_HTML
+
+        # Public app-shell assets (no auth): the PWA manifest, service worker and
+        # icon. The sensitive endpoints stay behind the bearer token.
+        @app.get("/manifest.json")
+        async def manifest() -> JSONResponse:
+            return JSONResponse(MANIFEST, media_type="application/manifest+json")
+
+        @app.get("/sw.js")
+        async def service_worker() -> Response:
+            return Response(content=SERVICE_WORKER_JS, media_type="text/javascript")
+
+        @app.get("/icon.svg")
+        async def icon() -> Response:
+            return Response(content=ICON_SVG, media_type="image/svg+xml")
 
         @app.post("/api/message", dependencies=[Depends(require_token)])
         async def post_message(message: _MessageIn) -> StreamingResponse:
