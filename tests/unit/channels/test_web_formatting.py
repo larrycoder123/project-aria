@@ -32,6 +32,7 @@ channel-level mechanism tests and the integration round-trip are `async def`
 
 import asyncio
 import json
+from collections.abc import AsyncGenerator
 from typing import Protocol, cast
 
 import httpx
@@ -339,3 +340,107 @@ async def test_http_round_trip_permission_request_and_decision() -> None:
     body = "\n".join(chunks)
     assert "echoed" in body
     assert "done" in body
+
+
+# 6. Deny twin of the round-trip: a posted "deny" surfaces an is_error tool_result
+#    and the tool never runs, yet the turn still completes.
+async def test_http_round_trip_permission_deny() -> None:
+    call = ToolCall(id="c1", name="echo", arguments=json.dumps({}))
+    channel = WebChannel(token=_TOKEN)
+    agent = Agent(
+        provider=FakeProvider(
+            scripts=[
+                [ToolCallRequested(tool_call=call)],
+                [TextDelta(text="done")],
+            ]
+        ),
+        registry=Registry([_EchoTool()]),
+        check_permission=ask_each(channel.confirm_tool),
+    )
+    app = channel.build_app(agent, SlashCommands.from_iterable([]), None)
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        chunks: list[str] = []
+
+        async def stream_turn() -> None:
+            async with client.stream(
+                "POST", "/api/message", json={"text": "use echo"}, headers=_auth()
+            ) as response:
+                assert response.status_code == 200
+                async for line in response.aiter_lines():
+                    chunks.append(line)
+
+        streamer = asyncio.create_task(stream_turn())
+        for _ in range(50):
+            await asyncio.sleep(0)
+            if any("permission_request" in line for line in chunks):
+                break
+
+        decision: httpx.Response = await client.post(
+            "/api/permission",
+            json={"id": call.id, "decision": "deny"},
+            headers=_auth(),
+        )
+        assert decision.status_code == 200
+
+        await streamer
+
+    body = "\n".join(chunks)
+    assert '"is_error": true' in body  # denial surfaced as an errored tool result
+    assert "echoed" not in body  # the tool never ran
+    assert "done" in body  # the turn still completed
+
+
+# 7. Disconnect path: if the stream tears down with a tool still awaiting a
+#    decision, the abandoned prompt is settled to "deny" (no dangling Future).
+async def test_stream_denies_pending_tool_on_disconnect() -> None:
+    call = ToolCall(id="c1", name="echo", arguments=json.dumps({}))
+    channel = WebChannel(token=_TOKEN)
+    agent = Agent(
+        provider=FakeProvider(
+            scripts=[
+                [ToolCallRequested(tool_call=call)],
+                [TextDelta(text="done")],
+            ]
+        ),
+        registry=Registry([_EchoTool()]),
+        check_permission=ask_each(channel.confirm_tool),
+    )
+
+    # cast: _stream_turn is annotated AsyncIterator (the streaming-endpoint
+    # convention) but is really an async generator, so it supports aclose().
+    gen = cast(AsyncGenerator[str], channel._stream_turn(agent, "use echo"))
+    async for frame in gen:
+        if "event: permission_request" in frame:
+            break
+
+    pending = channel._pending[call.id]
+    assert not pending.done()
+
+    await gen.aclose()  # client disconnects mid-prompt
+
+    # The suspended tool is unwound, not left dangling: cancelling the agent task
+    # cancels the Future confirm_tool awaits (the tool never runs).
+    assert pending.done()
+    assert pending.cancelled()
+
+
+# 8. resolve_permission for an unknown id is a logged no-op, not a crash.
+async def test_resolve_permission_unknown_id_is_noop() -> None:
+    channel = WebChannel(token=_TOKEN)
+    channel.resolve_permission("does-not-exist", "allow")
+
+
+# 9. A second decision for an already-resolved id is ignored, not an error.
+async def test_resolve_permission_double_is_ignored() -> None:
+    channel = WebChannel(token=_TOKEN)
+    call = ToolCall(id="c1", name="echo", arguments="{}")
+
+    task: asyncio.Task[PermissionDecision] = asyncio.create_task(channel.confirm_tool(call))
+    await asyncio.sleep(0)
+    channel.resolve_permission(call.id, "allow")
+    assert await task == "allow"
+
+    # confirm_tool has popped the id; the late decision must be a quiet no-op.
+    channel.resolve_permission(call.id, "deny")

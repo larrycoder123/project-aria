@@ -65,8 +65,10 @@ class WebChannel:
         self._pending: dict[str, asyncio.Future[PermissionDecision]] = {}
 
     async def confirm_tool(self, call: ToolCall) -> PermissionDecision:
-        # Ask the browser to approve/deny: surface a prompt on the live stream
-        # (if a turn is open) and block until POST /api/permission resolves it.
+        # Ask the browser to approve/deny: block on a Future until POST
+        # /api/permission resolves it. In normal flow a turn is always open
+        # (confirm_tool only runs inside _stream_turn), so the prompt streams to
+        # the client; the queue-None guard below is purely defensive.
         decision: asyncio.Future[PermissionDecision] = asyncio.get_running_loop().create_future()
         self._pending[call.id] = decision
         queue = self._event_queue
@@ -83,10 +85,19 @@ class WebChannel:
             self._pending.pop(call.id, None)
 
     def resolve_permission(self, call_id: str, decision: PermissionDecision) -> None:
-        """Resolve a pending confirm_tool prompt (called by POST /api/permission)."""
+        """Resolve a pending confirm_tool prompt (called by POST /api/permission).
+
+        No-op (logged) if the id is unknown or already decided, so a stale or
+        duplicate decision is visible in logs rather than silently dropped.
+        """
         pending = self._pending.get(call_id)
-        if pending is not None and not pending.done():
-            pending.set_result(decision)
+        if pending is None:
+            _logger.warning("permission decision for unknown tool-call id %r", call_id)
+            return
+        if pending.done():
+            _logger.info("permission decision for %r ignored: already resolved", call_id)
+            return
+        pending.set_result(decision)
 
     async def render_event(self, event: AgentEvent) -> None:
         # Part of the Channel contract — the scheduler calls it to push proactive
@@ -177,17 +188,16 @@ class WebChannel:
                         break
                     yield frame
             finally:
-                # Turn finished or client disconnected: stop the agent and unblock
-                # any tool still awaiting a decision (an abandoned prompt = deny).
-                self._event_queue = None
-                pending, self._pending = self._pending, {}
+                # Turn finished or client disconnected: cancelling the agent task
+                # unwinds any tool suspended in confirm_tool (asyncio cancels the
+                # Future it awaits), so an abandoned prompt never runs the tool and
+                # the partial turn is truncated. Nothing is left dangling.
                 if not task.done():
                     task.cancel()
                     with contextlib.suppress(asyncio.CancelledError):
                         await task
-                for pending_decision in pending.values():
-                    if not pending_decision.done():
-                        pending_decision.set_result("deny")
+                self._event_queue = None
+                self._pending = {}
 
 
 def _event_to_sse(event: AgentEvent) -> str:

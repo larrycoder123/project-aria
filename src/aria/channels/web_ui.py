@@ -79,7 +79,10 @@ function scrollDown() { window.scrollTo(0, document.body.scrollHeight); }
 
 // --- Markdown: escape FIRST, then emit a safe subset (no raw-HTML passthrough) ---
 function escapeHtml(s) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // Escape quotes too: a " in a markdown link URL would otherwise break out of
+  // the href="..." attribute and inject event handlers (DOM XSS).
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 function inlineMd(s) {
   return s
@@ -224,9 +227,17 @@ function permissionRequest(o) {
         },
         body: JSON.stringify({ id: o.id, decision }),
       });
-      status.textContent = res.ok ? '-> ' + decision : '(error ' + res.status + ')';
+      if (!res.ok) {
+        console.error('permission POST failed', res.status);
+        status.textContent = '(error ' + res.status + ', tap to retry)';
+        allow.disabled = false; deny.disabled = false;
+        return;
+      }
+      status.textContent = '-> ' + decision;
     } catch (err) {
-      status.textContent = '(failed to send)';
+      console.error('permission POST error', err);
+      status.textContent = '(failed to send, tap to retry)';
+      allow.disabled = false; deny.disabled = false;
     }
   }
   allow.addEventListener('click', () => decide('allow'));
