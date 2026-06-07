@@ -6,7 +6,9 @@ tool-permission prompts are later phases.
 """
 
 import asyncio
+import contextlib
 import hmac
+import json
 import logging
 from collections.abc import AsyncIterator
 from typing import assert_never
@@ -42,6 +44,13 @@ class _MessageIn(BaseModel):
     text: str
 
 
+class _PermissionIn(BaseModel):
+    """Request body for POST /api/permission: a decision for a pending tool call."""
+
+    id: str
+    decision: PermissionDecision
+
+
 class WebChannel:
     """Serves ARIA over HTTP: a chat UI plus an SSE streaming endpoint."""
 
@@ -50,11 +59,45 @@ class WebChannel:
         self._host = host
         self._port = port
         self._turn_lock = asyncio.Lock()
+        # Set while a turn streams, so confirm_tool can push a permission prompt
+        # onto the live SSE stream. Pending decisions are keyed by tool-call id.
+        self._event_queue: asyncio.Queue[str | None] | None = None
+        self._pending: dict[str, asyncio.Future[PermissionDecision]] = {}
 
     async def confirm_tool(self, call: ToolCall) -> PermissionDecision:
-        # No browser approve/deny UI yet, so tools that aren't auto-allowed are
-        # denied. Interactive approval over the web arrives in Phase 2.
-        return "deny"
+        # Ask the browser to approve/deny: block on a Future until POST
+        # /api/permission resolves it. In normal flow a turn is always open
+        # (confirm_tool only runs inside _stream_turn), so the prompt streams to
+        # the client; the queue-None guard below is purely defensive.
+        decision: asyncio.Future[PermissionDecision] = asyncio.get_running_loop().create_future()
+        self._pending[call.id] = decision
+        queue = self._event_queue
+        if queue is not None:
+            await queue.put(
+                _sse(
+                    "permission_request",
+                    json.dumps({"id": call.id, "name": call.name, "arguments": call.arguments}),
+                )
+            )
+        try:
+            return await decision
+        finally:
+            self._pending.pop(call.id, None)
+
+    def resolve_permission(self, call_id: str, decision: PermissionDecision) -> None:
+        """Resolve a pending confirm_tool prompt (called by POST /api/permission).
+
+        No-op (logged) if the id is unknown or already decided, so a stale or
+        duplicate decision is visible in logs rather than silently dropped.
+        """
+        pending = self._pending.get(call_id)
+        if pending is None:
+            _logger.warning("permission decision for unknown tool-call id %r", call_id)
+            return
+        if pending.done():
+            _logger.info("permission decision for %r ignored: already resolved", call_id)
+            return
+        pending.set_result(decision)
 
     async def render_event(self, event: AgentEvent) -> None:
         # Part of the Channel contract — the scheduler calls it to push proactive
@@ -105,33 +148,92 @@ class WebChannel:
                 media_type="text/event-stream",
             )
 
+        @app.post("/api/permission", dependencies=[Depends(require_token)])
+        async def post_permission(decision: _PermissionIn) -> dict[str, str]:
+            self.resolve_permission(decision.id, decision.decision)
+            return {"status": "ok"}
+
         return app
 
     async def _stream_turn(self, agent: Agent, text: str) -> AsyncIterator[str]:
         # One shared conversation: serialize turns so concurrent requests can't
         # interleave on the Agent's single State.
         async with self._turn_lock:
+            # Run the agent as a task feeding a queue so confirm_tool can inject a
+            # `permission_request` frame mid-turn while it blocks on the browser's
+            # decision — a bare `async for` can't yield while suspended in a tool.
+            queue: asyncio.Queue[str | None] = asyncio.Queue()
+            self._event_queue = queue
+            self._pending = {}
+
+            async def pump() -> None:
+                try:
+                    async for event in agent.run_turn(text):
+                        await queue.put(_event_to_sse(event))
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    # Headers/200 are already sent, so a failed turn can only be
+                    # reported in-band as an SSE error frame.
+                    _logger.exception("web turn failed")
+                    await queue.put(_sse("error", f"turn failed: {exc}"))
+                finally:
+                    await queue.put(None)  # sentinel: the turn is done
+
+            task = asyncio.create_task(pump())
             try:
-                async for event in agent.run_turn(text):
-                    yield _event_to_sse(event)
-            except Exception as exc:
-                # HTTP 200 and headers are already sent, so the only way to tell
-                # the browser a turn failed is an in-band SSE error frame. Let
-                # CancelledError (client disconnect) propagate so the turn unwinds.
-                _logger.exception("web turn failed")
-                yield _sse("error", f"turn failed: {exc}")
+                while True:
+                    frame = await queue.get()
+                    if frame is None:
+                        break
+                    yield frame
+            finally:
+                # Turn finished or client disconnected: cancelling the agent task
+                # unwinds any tool suspended in confirm_tool (asyncio cancels the
+                # Future it awaits), so an abandoned prompt never runs the tool and
+                # the partial turn is truncated. Nothing is left dangling.
+                if not task.done():
+                    task.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await task
+                self._event_queue = None
+                self._pending = {}
 
 
 def _event_to_sse(event: AgentEvent) -> str:
+    # Tool frames are JSON so the client can render structured cards (name, args,
+    # result) and style errors distinctly. Text stays raw so multi-line markdown
+    # flows across several `data:` lines per the SSE spec.
     match event:
         case TextDelta():
             return _sse("text", event.text)
         case ToolCallRequested():
-            return _sse("tool_call", f"{event.tool_call.name} {event.tool_call.arguments}")
+            return _sse(
+                "tool_call",
+                json.dumps(
+                    {
+                        "id": event.tool_call.id,
+                        "name": event.tool_call.name,
+                        "arguments": event.tool_call.arguments,
+                    }
+                ),
+            )
         case ToolCallStarted():
-            return _sse("tool_started", event.tool_call.name)
+            return _sse(
+                "tool_started",
+                json.dumps({"id": event.tool_call.id, "name": event.tool_call.name}),
+            )
         case ToolCallCompleted():
-            return _sse("tool_result", event.result.content)
+            return _sse(
+                "tool_result",
+                json.dumps(
+                    {
+                        "tool_call_id": event.result.tool_call_id,
+                        "content": event.result.content,
+                        "is_error": event.result.is_error,
+                    }
+                ),
+            )
         case TurnComplete():
             return _sse("turn_complete", "")
     assert_never(event)
