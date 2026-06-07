@@ -10,8 +10,8 @@ import contextlib
 import hmac
 import json
 import logging
-import os
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any, assert_never
 
 import uvicorn
@@ -33,6 +33,7 @@ from aria.events import (
     TurnComplete,
 )
 from aria.models import PermissionDecision, ToolCall
+from aria.secrets import key_status, save_provider_key
 from aria.skills import SkillCatalog
 
 _DEFAULT_HOST = "127.0.0.1"
@@ -70,15 +71,22 @@ class _SettingsIn(BaseModel):
     scheduler_weekly_review: str | None = None
 
 
-def _provider_key_status() -> dict[str, str]:
-    # Phase 3 reports only environment keys; Phase 4 adds the secrets-file fallback.
-    return {
-        "openai": "env" if os.environ.get("OPENAI_API_KEY") else "unset",
-        "anthropic": "env" if os.environ.get("ANTHROPIC_API_KEY") else "unset",
-    }
+class _KeyIn(BaseModel):
+    """Request body for POST /api/settings/keys: a provider key to store."""
+
+    provider: ProviderName
+    key: str
 
 
-def _settings_payload(context: CommandContext) -> dict[str, Any]:
+_KEY_PROVIDERS: tuple[ProviderName, ...] = ("openai", "anthropic")
+
+
+def _provider_key_status(secrets_path: Path | None) -> dict[str, str]:
+    # Source of each provider key (env / file / unset) — never the value itself.
+    return {name: key_status(name, secrets_path=secrets_path) for name in _KEY_PROVIDERS}
+
+
+def _settings_payload(context: CommandContext, secrets_path: Path | None) -> dict[str, Any]:
     """Effective settings for GET /api/settings — never includes raw key values."""
     config = context.config
     return {
@@ -89,7 +97,7 @@ def _settings_payload(context: CommandContext) -> dict[str, Any]:
         "max_iterations": config.max_iterations,
         "scheduler_daily_briefing": config.scheduler_daily_briefing,
         "scheduler_weekly_review": config.scheduler_weekly_review,
-        "keys": _provider_key_status(),
+        "keys": _provider_key_status(secrets_path),
     }
 
 
@@ -125,10 +133,19 @@ def _apply_settings(context: CommandContext, body: _SettingsIn) -> bool:
 class WebChannel:
     """Serves ARIA over HTTP: a chat UI plus an SSE streaming endpoint."""
 
-    def __init__(self, *, token: str, host: str = _DEFAULT_HOST, port: int = _DEFAULT_PORT) -> None:
+    def __init__(
+        self,
+        *,
+        token: str,
+        host: str = _DEFAULT_HOST,
+        port: int = _DEFAULT_PORT,
+        secrets_path: Path | None = None,
+    ) -> None:
         self._token = token
         self._host = host
         self._port = port
+        # Where provider keys are read/written (None -> aria.secrets default path).
+        self._secrets_path = secrets_path
         self._turn_lock = asyncio.Lock()
         # Set while a turn streams, so confirm_tool can push a permission prompt
         # onto the live SSE stream. Pending decisions are keyed by tool-call id.
@@ -230,17 +247,27 @@ class WebChannel:
             self.resolve_permission(decision.id, decision.decision)
             return {"status": "ok"}
 
+        # Storing a provider key needs only the secrets path (on self), not the
+        # command context, so this endpoint is always mounted.
+        @app.post("/api/settings/keys", dependencies=[Depends(require_token)])
+        async def post_key(body: _KeyIn) -> dict[str, str]:
+            save_provider_key(body.provider, body.key, secrets_path=self._secrets_path)
+            return {"status": "ok", "provider": body.provider, "source": "file"}
+
         if command_context is not None:
             settings_ctx = command_context
 
             @app.get("/api/settings", dependencies=[Depends(require_token)])
             async def get_settings() -> dict[str, Any]:
-                return _settings_payload(settings_ctx)
+                return _settings_payload(settings_ctx, self._secrets_path)
 
             @app.post("/api/settings", dependencies=[Depends(require_token)])
             async def post_settings(body: _SettingsIn) -> dict[str, Any]:
                 restart_required = _apply_settings(settings_ctx, body)
-                return {**_settings_payload(settings_ctx), "restart_required": restart_required}
+                return {
+                    **_settings_payload(settings_ctx, self._secrets_path),
+                    "restart_required": restart_required,
+                }
 
         return app
 

@@ -70,11 +70,16 @@ INDEX_HTML = r"""<!doctype html>
     padding: 0.8rem 1rem; margin: 0.8rem 0;
   }
   #settings h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
-  #settings-form label { display: block; margin: 0.5rem 0; font-size: 0.9rem; }
-  #settings-form select, #settings-form input {
+  #settings label { display: block; margin: 0.5rem 0; font-size: 0.9rem; }
+  #settings select, #settings input {
     display: block; margin-top: 0.2rem; padding: 0.35rem;
     min-width: 14rem; max-width: 100%; box-sizing: border-box;
   }
+  #settings fieldset {
+    border: 1px solid var(--line); border-radius: 8px;
+    margin: 0.8rem 0 0; padding: 0.3rem 0.9rem 0.7rem;
+  }
+  #settings fieldset legend { font-size: 0.9rem; opacity: 0.85; padding: 0 0.3rem; }
   .key-status { font-size: 0.85rem; opacity: 0.8; margin: 0.6rem 0; }
   .settings-actions { display: flex; gap: 0.7rem; align-items: center; margin-top: 0.5rem; }
   .settings-msg { font-size: 0.9rem; opacity: 0.85; }
@@ -110,12 +115,25 @@ INDEX_HTML = r"""<!doctype html>
     <label>Weekly review
       <input name="scheduler_weekly_review" type="text" placeholder="Monday 07:00" />
     </label>
-    <div id="key-status" class="key-status"></div>
     <div class="settings-actions">
       <button type="submit">Save</button>
       <span id="settings-msg" class="settings-msg"></span>
     </div>
   </form>
+  <fieldset class="keys">
+    <legend>API keys</legend>
+    <div id="key-status" class="key-status"></div>
+    <label>OpenAI
+      <input id="openai-key" type="password" autocomplete="off" placeholder="keep if blank" />
+    </label>
+    <label>Anthropic
+      <input id="anthropic-key" type="password" autocomplete="off" placeholder="keep if blank" />
+    </label>
+    <div class="settings-actions">
+      <button id="save-keys" type="button">Save keys</button>
+      <span id="keys-msg" class="settings-msg"></span>
+    </div>
+  </fieldset>
 </section>
 <div id="log"></div>
 <form id="chat">
@@ -441,6 +459,39 @@ settingsForm.addEventListener('submit', async (e) => {
   } catch (err) {
     console.error('settings save failed', err);
     settingsMsg.textContent = 'failed to save';
+  }
+});
+
+// --- API keys (stored server-side; never read back) ---
+const saveKeysBtn = document.getElementById('save-keys');
+const keysMsg = document.getElementById('keys-msg');
+const KEY_INPUTS = {
+  openai: document.getElementById('openai-key'),
+  anthropic: document.getElementById('anthropic-key'),
+};
+
+saveKeysBtn.addEventListener('click', async () => {
+  const entries = Object.entries(KEY_INPUTS)
+    .map(([provider, el]) => [provider, el.value.trim()])
+    .filter(([, value]) => value !== '');
+  if (entries.length === 0) { keysMsg.textContent = 'enter a key first'; return; }
+
+  keysMsg.textContent = 'saving...';
+  try {
+    for (const [provider, key] of entries) {
+      const res = await fetch('/api/settings/keys', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ provider, key }),
+      });
+      if (!res.ok) { keysMsg.textContent = provider + ': error ' + res.status; return; }
+    }
+    for (const el of Object.values(KEY_INPUTS)) el.value = '';  // don't keep keys in the DOM
+    keysMsg.textContent = 'saved — restart ARIA to apply';
+    loadSettings();  // refresh env/file/unset status
+  } catch (err) {
+    console.error('keys save failed', err);
+    keysMsg.textContent = 'failed to save';
   }
 });
 </script>
