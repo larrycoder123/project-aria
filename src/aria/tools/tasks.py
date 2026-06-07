@@ -51,7 +51,9 @@ class CreateTask:
         except ArgumentError as exc:
             return invalid_arguments(call, exc)
         if priority not in ("low", "medium", "high"):
-            return invalid_arguments(call, ArgumentError(f"priority must be low, medium, or high, got {priority!r}"))
+            return invalid_arguments(
+                call, ArgumentError(f"priority must be low, medium, or high, got {priority!r}")
+            )
         try:
             task = await self._store.create_task(
                 title=title, description=description, priority=priority, due_date=due_date

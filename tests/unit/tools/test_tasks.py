@@ -1,15 +1,15 @@
 """Tests for task tools — FakeStore, no real DB."""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from aria.models import ToolCall
-from aria.storage.models import Task
+from aria.storage.models import CalendarEvent, Note, Task
 from aria.tools.tasks import CreateTask, DeleteTask, ListTasks, UpdateTask
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 class FakeStore:
@@ -74,27 +74,39 @@ class FakeStore:
     async def delete_task(self, id: int) -> bool:
         return self._tasks.pop(id, None) is not None
 
-    # Note/event stubs (not used in task tests)
-    async def create_note(self, **_: object) -> object:  # type: ignore[return]
-        ...
+    # Note/event methods (not used in task tests)
+    async def create_note(self, *, title: str, content: str, tags: str) -> Note:
+        raise NotImplementedError
 
-    async def list_notes(self, **_: object) -> list[object]:
-        return []
+    async def list_notes(self, *, query: str | None) -> list[Note]:
+        raise NotImplementedError
 
-    async def update_note(self, *_: object, **__: object) -> object:  # type: ignore[return]
-        ...
+    async def update_note(
+        self, id: int, *, title: str | None, content: str | None, tags: str | None
+    ) -> Note | None:
+        raise NotImplementedError
 
-    async def delete_note(self, *_: object) -> bool:
-        return False
+    async def delete_note(self, id: int) -> bool:
+        raise NotImplementedError
 
-    async def create_event(self, **_: object) -> object:  # type: ignore[return]
-        ...
+    async def create_event(
+        self,
+        *,
+        title: str,
+        start_time: str,
+        end_time: str | None,
+        description: str,
+        location: str | None,
+    ) -> CalendarEvent:
+        raise NotImplementedError
 
-    async def list_events(self, **_: object) -> list[object]:
-        return []
+    async def list_events(
+        self, *, from_date: str | None, to_date: str | None
+    ) -> list[CalendarEvent]:
+        raise NotImplementedError
 
-    async def delete_event(self, *_: object) -> bool:
-        return False
+    async def delete_event(self, id: int) -> bool:
+        raise NotImplementedError
 
 
 def _call(tool: str, args: dict[str, object]) -> ToolCall:

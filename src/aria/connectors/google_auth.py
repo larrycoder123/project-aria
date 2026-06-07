@@ -38,10 +38,12 @@ class GoogleAuthManager:
             return self._creds
 
         if self._token_path.is_file():
-            self._creds = Credentials.from_authorized_user_file(str(self._token_path), SCOPES)
+            self._creds = Credentials.from_authorized_user_file(  # type: ignore[no-untyped-call]
+                str(self._token_path), SCOPES
+            )
 
         if self._creds is not None and self._creds.expired and self._creds.refresh_token:
-            self._creds.refresh(Request())
+            self._creds.refresh(Request())  # type: ignore[no-untyped-call]
             self._persist()
             return self._creds
 
@@ -60,4 +62,7 @@ class GoogleAuthManager:
     def _persist(self) -> None:
         if self._creds is not None:
             self._token_path.parent.mkdir(parents=True, exist_ok=True)
-            self._token_path.write_text(self._creds.to_json(), encoding="utf-8")
+            self._token_path.write_text(
+                self._creds.to_json(),  # type: ignore[no-untyped-call]
+                encoding="utf-8",
+            )
