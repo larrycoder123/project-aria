@@ -1,7 +1,5 @@
 """Tests for the Scheduler — FakeAgent + FakeChannel, no real APScheduler firing."""
 
-import pytest
-
 from aria.agent.loop import Agent
 from aria.channels.base import BaseChannel
 from aria.config import Config
@@ -24,8 +22,12 @@ class FakeChannel(BaseChannel):
     async def confirm_tool(self, call: ToolCall) -> PermissionDecision:
         return "allow"
 
-    async def run(self, *args: object, **kwargs: object) -> None:  # type: ignore[override]
+    async def run(self, *args: object, **kwargs: object) -> None:
         pass
+
+
+async def _allow(_: ToolCall) -> PermissionDecision:
+    return "allow"
 
 
 def _make_agent(text: str) -> Agent:
@@ -33,7 +35,7 @@ def _make_agent(text: str) -> Agent:
     return Agent(
         provider=provider,
         registry=Registry([]),
-        check_permission=lambda _: ...,  # type: ignore[arg-type]
+        check_permission=_allow,
         system_prompt="test",
         max_iterations=5,
     )
@@ -53,7 +55,7 @@ async def test_run_turn_swallows_exception() -> None:
     agent = Agent(
         provider=provider,
         registry=Registry([]),
-        check_permission=lambda _: ...,  # type: ignore[arg-type]
+        check_permission=_allow,
         system_prompt="test",
         max_iterations=5,
     )

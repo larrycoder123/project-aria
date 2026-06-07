@@ -4,6 +4,7 @@ from typing import Protocol
 
 from aria.agent.loop import Agent
 from aria.commands.registry import SlashCommands
+from aria.events import AgentEvent
 from aria.models import PermissionDecision, ToolCall
 from aria.skills import SkillCatalog
 
@@ -13,6 +14,10 @@ class Channel(Protocol):
 
     async def confirm_tool(self, call: ToolCall) -> PermissionDecision:
         """Prompt the user for a tool-call permission decision."""
+        ...
+
+    async def render_event(self, event: AgentEvent) -> None:
+        """Render one agent event as channel output."""
         ...
 
     async def run(

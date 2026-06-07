@@ -1,6 +1,8 @@
 """Google Calendar connector — thin wrapper around the Calendar REST API."""
 
-from googleapiclient.discovery import build
+from typing import Any
+
+from googleapiclient.discovery import Resource, build
 from googleapiclient.errors import HttpError
 
 from aria.connectors.google_auth import GoogleAuthManager
@@ -16,16 +18,16 @@ class GCalendarConnector:
     def __init__(self, auth: GoogleAuthManager) -> None:
         self._auth = auth
 
-    def _service(self):  # type: ignore[no-untyped-def]
+    def _service(self) -> Resource:
         return build("calendar", "v3", credentials=self._auth.get_credentials())
 
     def list_events(
         self, *, from_date: str | None = None, to_date: str | None = None, max_results: int = 20
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         """Return list of events: {id, summary, start, end, location, description}."""
         try:
             svc = self._service()
-            kwargs: dict = {
+            kwargs: dict[str, Any] = {
                 "calendarId": "primary",
                 "maxResults": max_results,
                 "singleEvents": True,
@@ -41,14 +43,16 @@ class GCalendarConnector:
             for item in resp.get("items", []):
                 start = item.get("start", {})
                 end = item.get("end", {})
-                events.append({
-                    "id": item["id"],
-                    "summary": item.get("summary", "(no title)"),
-                    "start": start.get("dateTime") or start.get("date", ""),
-                    "end": end.get("dateTime") or end.get("date", ""),
-                    "location": item.get("location", ""),
-                    "description": item.get("description", ""),
-                })
+                events.append(
+                    {
+                        "id": item["id"],
+                        "summary": item.get("summary", "(no title)"),
+                        "start": start.get("dateTime") or start.get("date", ""),
+                        "end": end.get("dateTime") or end.get("date", ""),
+                        "location": item.get("location", ""),
+                        "description": item.get("description", ""),
+                    }
+                )
             return events
         except HttpError as exc:
             raise GCalendarError(str(exc)) from exc
@@ -61,7 +65,7 @@ class GCalendarConnector:
         end: str | None = None,
         description: str = "",
         location: str | None = None,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Create an event on the primary calendar, return the created event dict."""
         try:
             svc = self._service()
@@ -72,7 +76,7 @@ class GCalendarConnector:
             else:
                 start_field = {"date": start}
                 end_field = {"date": end or start}
-            body: dict = {
+            body: dict[str, Any] = {
                 "summary": title,
                 "start": start_field,
                 "end": end_field,
@@ -85,8 +89,10 @@ class GCalendarConnector:
             return {
                 "id": created["id"],
                 "summary": created.get("summary", ""),
-                "start": created.get("start", {}).get("dateTime") or created.get("start", {}).get("date", ""),
-                "end": created.get("end", {}).get("dateTime") or created.get("end", {}).get("date", ""),
+                "start": created.get("start", {}).get("dateTime")
+                or created.get("start", {}).get("date", ""),
+                "end": created.get("end", {}).get("dateTime")
+                or created.get("end", {}).get("date", ""),
                 "htmlLink": created.get("htmlLink", ""),
             }
         except HttpError as exc:

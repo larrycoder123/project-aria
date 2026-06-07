@@ -1,15 +1,15 @@
 """Tests for note tools — FakeStore, no real DB."""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from aria.models import ToolCall
-from aria.storage.models import Note
+from aria.storage.models import CalendarEvent, Note, Task
 from aria.tools.notes import CreateNote, DeleteNote, ListNotes, UpdateNote
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 class FakeStore:
@@ -19,7 +19,14 @@ class FakeStore:
 
     async def create_note(self, *, title: str, content: str, tags: str) -> Note:
         now = _now()
-        note = Note(id=self._next_id, title=title, content=content, tags=tags, created_at=now, updated_at=now)
+        note = Note(
+            id=self._next_id,
+            title=title,
+            content=content,
+            tags=tags,
+            created_at=now,
+            updated_at=now,
+        )
         self._notes[self._next_id] = note
         self._next_id += 1
         return note
@@ -28,10 +35,16 @@ class FakeStore:
         notes = list(self._notes.values())
         if query:
             q = query.lower()
-            notes = [n for n in notes if q in n.title.lower() or q in n.content.lower() or q in n.tags.lower()]
+            notes = [
+                n
+                for n in notes
+                if q in n.title.lower() or q in n.content.lower() or q in n.tags.lower()
+            ]
         return notes
 
-    async def update_note(self, id: int, *, title: str | None, content: str | None, tags: str | None) -> Note | None:
+    async def update_note(
+        self, id: int, *, title: str | None, content: str | None, tags: str | None
+    ) -> Note | None:
         note = self._notes.get(id)
         if note is None:
             return None
@@ -49,13 +62,48 @@ class FakeStore:
     async def delete_note(self, id: int) -> bool:
         return self._notes.pop(id, None) is not None
 
-    async def create_task(self, **_: object) -> object: ...  # type: ignore[return]
-    async def list_tasks(self, **_: object) -> list[object]: return []
-    async def update_task(self, *_: object, **__: object) -> object: ...  # type: ignore[return]
-    async def delete_task(self, *_: object) -> bool: return False
-    async def create_event(self, **_: object) -> object: ...  # type: ignore[return]
-    async def list_events(self, **_: object) -> list[object]: return []
-    async def delete_event(self, *_: object) -> bool: return False
+    # Task/event methods (not used in note tests)
+    async def create_task(
+        self, *, title: str, description: str, priority: str, due_date: str | None
+    ) -> Task:
+        raise NotImplementedError
+
+    async def list_tasks(self, *, status: str | None, priority: str | None) -> list[Task]:
+        raise NotImplementedError
+
+    async def update_task(
+        self,
+        id: int,
+        *,
+        status: str | None,
+        title: str | None,
+        description: str | None,
+        priority: str | None,
+        due_date: str | None,
+    ) -> Task | None:
+        raise NotImplementedError
+
+    async def delete_task(self, id: int) -> bool:
+        raise NotImplementedError
+
+    async def create_event(
+        self,
+        *,
+        title: str,
+        start_time: str,
+        end_time: str | None,
+        description: str,
+        location: str | None,
+    ) -> CalendarEvent:
+        raise NotImplementedError
+
+    async def list_events(
+        self, *, from_date: str | None, to_date: str | None
+    ) -> list[CalendarEvent]:
+        raise NotImplementedError
+
+    async def delete_event(self, id: int) -> bool:
+        raise NotImplementedError
 
 
 def _call(tool: str, args: dict[str, object]) -> ToolCall:
@@ -64,7 +112,9 @@ def _call(tool: str, args: dict[str, object]) -> ToolCall:
 
 async def test_create_note() -> None:
     store = FakeStore()
-    result = await CreateNote(store).run(_call("create_note", {"title": "Ideas", "content": "Build stuff"}))
+    result = await CreateNote(store).run(
+        _call("create_note", {"title": "Ideas", "content": "Build stuff"})
+    )
     assert result.is_error is False
     assert "Ideas" in result.content
     assert "Build stuff" in result.content
@@ -103,7 +153,9 @@ async def test_list_notes_with_query() -> None:
 async def test_update_note() -> None:
     store = FakeStore()
     note = await store.create_note(title="Old", content="Old content", tags="")
-    result = await UpdateNote(store).run(_call("update_note", {"id": note.id, "content": "New content"}))
+    result = await UpdateNote(store).run(
+        _call("update_note", {"id": note.id, "content": "New content"})
+    )
     assert result.is_error is False
     assert "New content" in result.content
 

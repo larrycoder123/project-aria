@@ -5,13 +5,13 @@ import contextlib
 from pathlib import Path
 
 from aria.app import AppContext, build
-from aria.channels.base import BaseChannel
+from aria.channels.protocol import Channel
 from aria.channels.registry import build_channel
 from aria.config import load_config
 from aria.scheduler import Scheduler
 
 
-async def _run(ctx: AppContext, channel: BaseChannel) -> None:
+async def _run(ctx: AppContext, channel: Channel) -> None:
     scheduler = Scheduler(ctx.config, ctx.scheduler_agent, channel)
     scheduler.start()
     try:

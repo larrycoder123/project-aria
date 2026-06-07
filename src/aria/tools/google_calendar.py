@@ -1,6 +1,7 @@
 """Google Calendar tools: list, create, delete events on the primary calendar."""
 
 import asyncio
+from typing import Any
 
 from aria.connectors.gcalendar import GCalendarConnector, GCalendarError
 from aria.models import ToolCall, ToolResult, ToolSchema
@@ -9,7 +10,7 @@ from aria.tools.protocol import ToolPermission
 from aria.tools.results import invalid_arguments, tool_error, tool_ok
 
 
-def _format_event(evt: dict) -> str:
+def _format_event(evt: dict[str, Any]) -> str:
     location = f"\n  Location: {evt['location']}" if evt.get("location") else ""
     description = f"\n  {evt['description']}" if evt.get("description") else ""
     return f"[{evt['id']}] {evt['summary']}\n  {evt['start']} → {evt['end']}{location}{description}"
@@ -80,11 +81,17 @@ class CreateGoogleEvent:
                 "title": {"type": "string", "description": "Event title/summary."},
                 "start_time": {
                     "type": "string",
-                    "description": "Start time in YYYY-MM-DDTHH:MM format (UTC) or YYYY-MM-DD for all-day events.",
+                    "description": (
+                        "Start time in YYYY-MM-DDTHH:MM format (UTC) "
+                        "or YYYY-MM-DD for all-day events."
+                    ),
                 },
                 "end_time": {
                     "type": "string",
-                    "description": "End time in the same format as start_time. Defaults to start_time if omitted.",
+                    "description": (
+                        "End time in the same format as start_time. "
+                        "Defaults to start_time if omitted."
+                    ),
                 },
                 "description": {"type": "string", "description": "Optional event description."},
                 "location": {"type": "string", "description": "Optional event location."},
@@ -135,7 +142,10 @@ class DeleteGoogleEvent:
         parameters={
             "type": "object",
             "properties": {
-                "id": {"type": "string", "description": "Google Calendar event ID (from list_google_events)."},
+                "id": {
+                    "type": "string",
+                    "description": "Google Calendar event ID (from list_google_events).",
+                },
             },
             "required": ["id"],
         },

@@ -58,6 +58,11 @@ python_version = "3.13"
 strict = true
 warn_unused_configs = true
 
+# These third-party libraries ship no type stubs / py.typed marker.
+[[tool.mypy.overrides]]
+module = ["apscheduler.*", "googleapiclient.*", "google_auth_oauthlib.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

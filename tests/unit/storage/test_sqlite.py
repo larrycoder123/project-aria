@@ -33,7 +33,9 @@ async def test_create_and_list_task(store: SQLiteStore) -> None:
 async def test_list_tasks_filter_by_status(store: SQLiteStore) -> None:
     await store.create_task(title="A", description="", priority="medium", due_date=None)
     t = await store.create_task(title="B", description="", priority="medium", due_date=None)
-    await store.update_task(t.id, status="done", title=None, description=None, priority=None, due_date=None)
+    await store.update_task(
+        t.id, status="done", title=None, description=None, priority=None, due_date=None
+    )
 
     done = await store.list_tasks(status="done", priority=None)
     assert len(done) == 1
@@ -146,7 +148,11 @@ async def test_list_events_date_filter(store: SQLiteStore) -> None:
 
 async def test_delete_event(store: SQLiteStore) -> None:
     event = await store.create_event(
-        title="Cancelled", start_time="2026-07-01T10:00", end_time=None, description="", location=None
+        title="Cancelled",
+        start_time="2026-07-01T10:00",
+        end_time=None,
+        description="",
+        location=None,
     )
     assert await store.delete_event(event.id) is True
     assert await store.list_events(from_date=None, to_date=None) == []
