@@ -55,6 +55,7 @@ function handleBlock(block) {
   const text = data.join('\\n');
   if (event === 'text') append(text);
   else if (event === 'tool_call') append('\\n[tool: ' + text + ']\\n', 'tool');
+  else if (event === 'error') append('\\n[error: ' + text + ']\\n', 'tool');
 }
 
 document.getElementById('chat').addEventListener('submit', async (e) => {

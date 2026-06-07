@@ -179,3 +179,16 @@ def test_config_accepts_web_channel() -> None:
     config = Config(channel="web")
 
     assert config.channel == "web"
+
+
+# 6. A turn that fails mid-stream surfaces an SSE error frame, not a silent cut.
+def test_message_stream_surfaces_turn_error() -> None:
+    agent = _agent([])  # FakeProvider with no scripts raises on the first stream() call.
+
+    with _client(agent) as client:
+        response = client.post("/api/message", json={"text": "hi"}, headers=_auth())
+
+    assert response.status_code == 200
+    body = response.text
+    assert "event: error" in body
+    assert "turn failed" in body

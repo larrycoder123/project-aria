@@ -6,6 +6,8 @@ tool-permission prompts are later phases.
 """
 
 import asyncio
+import hmac
+import logging
 from collections.abc import AsyncIterator
 from typing import assert_never
 
@@ -30,6 +32,8 @@ from aria.skills import SkillCatalog
 
 _DEFAULT_HOST = "127.0.0.1"
 _DEFAULT_PORT = 8765
+
+_logger = logging.getLogger(__name__)
 
 
 class _MessageIn(BaseModel):
@@ -78,7 +82,8 @@ class WebChannel:
         app = FastAPI()
 
         async def require_token(authorization: str | None = Header(default=None)) -> None:
-            if authorization != f"Bearer {self._token}":
+            expected = f"Bearer {self._token}"
+            if not hmac.compare_digest(authorization or "", expected):
                 raise HTTPException(status_code=401, detail="invalid or missing bearer token")
 
         @app.get("/", response_class=HTMLResponse)
@@ -98,8 +103,15 @@ class WebChannel:
         # One shared conversation: serialize turns so concurrent requests can't
         # interleave on the Agent's single State.
         async with self._turn_lock:
-            async for event in agent.run_turn(text):
-                yield _event_to_sse(event)
+            try:
+                async for event in agent.run_turn(text):
+                    yield _event_to_sse(event)
+            except Exception as exc:
+                # HTTP 200 and headers are already sent, so the only way to tell
+                # the browser a turn failed is an in-band SSE error frame. Let
+                # CancelledError (client disconnect) propagate so the turn unwinds.
+                _logger.exception("web turn failed")
+                yield _sse("error", f"turn failed: {exc}")
 
 
 def _event_to_sse(event: AgentEvent) -> str:
