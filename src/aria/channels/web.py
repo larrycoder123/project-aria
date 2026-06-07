@@ -56,6 +56,14 @@ class WebChannel:
         # denied. Interactive approval over the web arrives in Phase 2.
         return "deny"
 
+    async def render_event(self, event: AgentEvent) -> None:
+        # Part of the Channel contract — the scheduler calls it to push proactive
+        # output (e.g. a daily briefing). The web channel streams events per
+        # request and has no standing sink for unsolicited output in Phase 1, so
+        # scheduled output is not surfaced here yet; pushing it to connected SSE
+        # clients is a later-phase open question.
+        return None
+
     async def run(
         self,
         agent: Agent,
