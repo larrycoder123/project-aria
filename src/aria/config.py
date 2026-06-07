@@ -20,13 +20,13 @@ type TomlScalar = str | int | float | bool
 
 type PermissionMode = Literal["ask_each", "allow_readonly", "allow_all"]
 type ProviderName = Literal["openai", "anthropic"]
-type ChannelName = Literal["terminal", "telegram"]
+type ChannelName = Literal["terminal", "telegram", "web"]
 
 _PERMISSION_MODES: frozenset[PermissionMode] = frozenset(
     ("ask_each", "allow_readonly", "allow_all")
 )
 _PROVIDER_NAMES: frozenset[ProviderName] = frozenset(("openai", "anthropic"))
-_CHANNEL_NAMES: frozenset[ChannelName] = frozenset(("terminal", "telegram"))
+_CHANNEL_NAMES: frozenset[ChannelName] = frozenset(("terminal", "telegram", "web"))
 
 
 class ConfigError(AriaError):
@@ -85,8 +85,12 @@ def _from_dict(raw: Mapping[str, Any]) -> Config:
     max_tokens_raw = raw.get("max_tokens", defaults.max_tokens)
     system_prompt_raw = raw.get("system_prompt", defaults.system_prompt)
     telegram_chat_id_raw = raw.get("telegram_chat_id", defaults.telegram_chat_id)
-    scheduler_daily_briefing_raw = raw.get("scheduler_daily_briefing", defaults.scheduler_daily_briefing)
-    scheduler_weekly_review_raw = raw.get("scheduler_weekly_review", defaults.scheduler_weekly_review)
+    scheduler_daily_briefing_raw = raw.get(
+        "scheduler_daily_briefing", defaults.scheduler_daily_briefing
+    )
+    scheduler_weekly_review_raw = raw.get(
+        "scheduler_weekly_review", defaults.scheduler_weekly_review
+    )
     return Config(
         provider=_as_provider(raw.get("provider", defaults.provider)),
         model=_as_str(raw.get("model", defaults.model), "model"),
@@ -106,11 +110,13 @@ def _from_dict(raw: Mapping[str, Any]) -> Config:
             else _as_int(telegram_chat_id_raw, "telegram_chat_id")
         ),
         scheduler_daily_briefing=(
-            None if scheduler_daily_briefing_raw is None
+            None
+            if scheduler_daily_briefing_raw is None
             else _as_str(scheduler_daily_briefing_raw, "scheduler_daily_briefing")
         ),
         scheduler_weekly_review=(
-            None if scheduler_weekly_review_raw is None
+            None
+            if scheduler_weekly_review_raw is None
             else _as_str(scheduler_weekly_review_raw, "scheduler_weekly_review")
         ),
     )

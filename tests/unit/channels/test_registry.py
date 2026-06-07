@@ -24,4 +24,4 @@ def test_builds_telegram_channel_from_config(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_channel_names_returns_registered_channels() -> None:
-    assert channel_names() == ("terminal", "telegram")
+    assert channel_names() == ("terminal", "telegram", "web")
