@@ -20,13 +20,13 @@ type TomlScalar = str | int | float | bool
 
 type PermissionMode = Literal["ask_each", "allow_readonly", "allow_all"]
 type ProviderName = Literal["openai", "anthropic"]
-type ChannelName = Literal["terminal", "telegram"]
+type ChannelName = Literal["terminal", "telegram", "web"]
 
 _PERMISSION_MODES: frozenset[PermissionMode] = frozenset(
     ("ask_each", "allow_readonly", "allow_all")
 )
 _PROVIDER_NAMES: frozenset[ProviderName] = frozenset(("openai", "anthropic"))
-_CHANNEL_NAMES: frozenset[ChannelName] = frozenset(("terminal", "telegram"))
+_CHANNEL_NAMES: frozenset[ChannelName] = frozenset(("terminal", "telegram", "web"))
 
 
 class ConfigError(AriaError):
