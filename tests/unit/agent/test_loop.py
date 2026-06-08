@@ -267,6 +267,44 @@ async def test_no_memory_loader_leaves_system_prompt_unchanged() -> None:
     assert provider.received_calls[0][0][0] == Message(role="system", content="base")
 
 
+async def test_empty_memory_is_not_injected() -> None:
+    provider = FakeProvider(scripts=[[TextDelta(text="hi")]])
+
+    async def empty_loader() -> str:
+        return ""
+
+    agent = Agent(
+        provider=provider,
+        registry=Registry(),
+        check_permission=FakePermission(),
+        system_prompt="base",
+        memory_loader=empty_loader,
+    )
+
+    [_ async for _ in agent.run_turn("hello")]
+
+    assert provider.received_calls[0][0][0] == Message(role="system", content="base")
+
+
+async def test_memory_load_failure_does_not_abort_turn() -> None:
+    provider = FakeProvider(scripts=[[TextDelta(text="hi")]])
+
+    async def failing_loader() -> str:
+        raise RuntimeError("db locked")
+
+    agent = Agent(
+        provider=provider,
+        registry=Registry(),
+        check_permission=FakePermission(),
+        system_prompt="base",
+        memory_loader=failing_loader,
+    )
+
+    events = [e async for e in agent.run_turn("hello")]
+
+    assert TurnComplete() in events
+
+
 async def test_loop_blocks_on_permission_callable_before_dispatching_tool() -> None:
     """Mid-stream gating: tool call is yielded, then the loop awaits permission
     before the tool runs and before `ToolCallCompleted` is yielded."""

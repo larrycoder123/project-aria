@@ -52,7 +52,13 @@ class Agent:
 
     async def run_turn(self, user_input: str) -> AsyncIterator[AgentEvent]:
         if self.memory_loader is not None:
-            self._memory_text = await self.memory_loader()
+            try:
+                self._memory_text = await self.memory_loader()
+            except Exception:
+                # Memory is a best-effort prompt enrichment, never essential to a
+                # turn. Keep the last value and continue (mirrors _maybe_compact),
+                # so a transient storage error can't crash the conversation.
+                _logger.warning("Memory load failed; continuing with prior memory", exc_info=True)
         await self._maybe_compact()
         checkpoint = len(self.state)
         try:

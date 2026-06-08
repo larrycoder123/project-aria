@@ -133,8 +133,13 @@ async def test_scheduler_agent_stays_readonly_even_when_user_allows_all(
     write = await ctx.scheduler_agent.check_permission(
         ToolCall(id="c2", name="write", arguments="{}")
     )
+    # The scheduler reads memory (via the loader) but must not be able to write it.
+    set_memory = await ctx.scheduler_agent.check_permission(
+        ToolCall(id="c3", name="set_memory", arguments="{}")
+    )
     assert read == "allow"
     assert write == "deny"
+    assert set_memory == "deny"
 
 
 async def test_allow_readonly_permission_mode_skips_read_prompt(
