@@ -20,7 +20,7 @@ from aria.connectors.gmail import GmailConnector
 from aria.connectors.google_auth import GoogleAuthManager
 from aria.instructions import load_agent_instruction_files
 from aria.models import PermissionCheck
-from aria.permissions import allow_all, allow_readonly, ask_each
+from aria.permissions import allow_all, allow_readonly, ask_each, deny_all
 from aria.providers.registry import build_provider
 from aria.skills import SkillCatalog, discover_skills
 from aria.skills.tool import ActivateSkill
@@ -77,10 +77,18 @@ def build(
         system_prompt=system_prompt,
         max_iterations=config.max_iterations,
     )
+    # Scheduled jobs run unattended, with no human to approve actions. Confine
+    # them to read-only tools (denying everything else) so a prompt-injected or
+    # misfired job cannot write, delete, or run shell commands. The built-in
+    # briefing/review jobs only read.
     scheduler_agent = Agent(
         provider=provider,
         registry=registry,
-        check_permission=allow_all,
+        check_permission=allow_readonly(
+            deny_all,
+            always_allowed_tools=registry.names_with_permission("always"),
+            readonly_tools=registry.names_with_permission("readonly"),
+        ),
         system_prompt=system_prompt,
         max_iterations=config.max_iterations,
     )

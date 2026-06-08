@@ -99,6 +99,26 @@ async def test_allow_all_permission_mode_bypasses_prompt(
     assert called is False
 
 
+async def test_scheduler_agent_stays_readonly_even_when_user_allows_all(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Scheduled jobs run unattended, so the scheduler agent must allow read-only
+    tools and deny writes regardless of the user's permission_mode."""
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+
+    ctx = build(Config(permission_mode="allow_all"), _stub_prompt)
+
+    read = await ctx.scheduler_agent.check_permission(
+        ToolCall(id="c1", name="read", arguments="{}")
+    )
+    write = await ctx.scheduler_agent.check_permission(
+        ToolCall(id="c2", name="write", arguments="{}")
+    )
+    assert read == "allow"
+    assert write == "deny"
+
+
 async def test_allow_readonly_permission_mode_skips_read_prompt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
