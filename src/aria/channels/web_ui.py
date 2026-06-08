@@ -20,6 +20,7 @@ INDEX_HTML = r"""<!doctype html>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0b" />
 <link rel="manifest" href="/manifest.json" />
+<link rel="icon" href="/icon.svg" />
 <title>ARIA</title>
 <style>
   :root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 16%, transparent); }
@@ -58,8 +59,8 @@ INDEX_HTML = r"""<!doctype html>
   .perm button { padding: 0.2rem 0.7rem; }
   .perm .perm-status { opacity: 0.8; }
   .err { color: #c0392b; white-space: pre-wrap; margin: 0.5rem 0; }
-  form { display: flex; gap: 0.5rem; }
-  input[type=text] { flex: 1; padding: 0.5rem; }
+  #chat { display: flex; gap: 0.5rem; }
+  #chat input[type=text] { flex: 1; padding: 0.5rem; }
   button { padding: 0.5rem 1rem; }
   #token { width: 100%; margin-bottom: 0.5rem; padding: 0.4rem; box-sizing: border-box; }
   .topbar { display: flex; align-items: baseline; gap: 1rem; }
@@ -381,7 +382,7 @@ function authHeaders(extra) {
   return Object.assign({ 'Authorization': 'Bearer ' + tokenInput.value }, extra || {});
 }
 function renderKeyStatus(keys) {
-  keyStatusEl.textContent = 'API keys: ' +
+  keyStatusEl.textContent = 'Source: ' +
     Object.entries(keys).map(([p, s]) => p + ' (' + s + ')').join(', ');
 }
 function formatValidationError(body) {
@@ -528,7 +529,7 @@ MANIFEST: dict[str, object] = {
 
 # App-shell service worker (served at /sw.js): precache the shell so it loads
 # offline; network-first for /api/* so auth'd/streamed responses are never stale.
-SERVICE_WORKER_JS = r"""const CACHE = 'aria-shell-v1';
+SERVICE_WORKER_JS = r"""const CACHE = 'aria-shell-v2';
 const SHELL = ['/', '/manifest.json', '/icon.svg'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
@@ -546,7 +547,16 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
     return;
   }
-  event.respondWith(caches.match(event.request).then((hit) => hit || fetch(event.request)));
+  // Network-first for the app shell so code changes appear without a manual cache
+  // bump; refresh the cache on each hit and fall back to it only when offline.
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        return response;
+      })
+      .catch(() => caches.match(event.request)));
 });
 """
 
