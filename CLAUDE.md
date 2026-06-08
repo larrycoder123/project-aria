@@ -91,6 +91,8 @@ channels/            — user interfaces behind Channel Protocol
   base.py            — BaseChannel: shared render_event(), handle_user_input()
   terminal.py        — interactive REPL (prompt_toolkit)
   telegram.py        — Telegram bot (python-telegram-bot)
+  web.py             — FastAPI + SSE web app (streaming chat, settings, key mgmt, PWA)
+  web_ui.py          — single-file HTML/CSS/JS frontend served by web.py
   registry.py        — build_channel(config)
 
 skills/              — markdown-based skill discovery from .aria/skills/
@@ -118,13 +120,20 @@ events.py            — AgentEvent stream types (TextDelta, ToolCallRequested, 
 ### Phase C — Scheduled jobs
 - `scheduler.py` — `Scheduler` class wraps `AsyncIOScheduler`
 - Two jobs: `scheduler_daily_briefing` (daily at HH:MM) and `scheduler_weekly_review` (weekday at HH:MM)
-- Scheduler uses a dedicated `scheduler_agent` with `allow_all` permission and its own conversation state
+- Scheduler uses a dedicated `scheduler_agent` confined to read-only tools (`allow_readonly(deny_all, ...)`, denied calls logged) with its own conversation state
 - Runs in the same asyncio event loop as the channel
 - Config example:
   ```toml
-  scheduler_daily_briefing = "06:00"   # 08:00 Vienna time (UTC+2 summer)
+  scheduler_daily_briefing = "06:00"   # 06:00 UTC — the scheduler is pinned to UTC
   scheduler_weekly_review = "Monday 07:00"
   ```
+
+### Phase D — Web channel
+- `channels/web.py` — FastAPI app served in the same asyncio loop, behind the `Channel` Protocol
+- Streaming chat over SSE, collapsible tool-call cards, interactive approve/deny in `ask_each`
+- Settings page (`GET`/`POST /api/settings`): live model/temperature, persist provider/permission_mode/scheduler to `.aria.toml` with a restart notice
+- API-key management (`aria.secrets`): env-first then a `0600` `secrets.json`, masked in the UI, values never returned
+- Installable PWA (manifest + service worker); single bearer token via `ARIA_WEB_TOKEN`, default port 8765
 
 ---
 
@@ -138,7 +147,7 @@ model = "claude-sonnet-4-6"
 temperature = 0.7
 permission_mode = "allow_all"    # "ask_each" | "allow_readonly" | "allow_all"
 max_iterations = 25
-channel = "terminal"             # "terminal" | "telegram"
+channel = "terminal"             # "terminal" | "telegram" | "web"
 telegram_chat_id = 123456789     # required for telegram channel
 scheduler_daily_briefing = "06:00"
 scheduler_weekly_review = "Monday 07:00"
@@ -195,11 +204,6 @@ Follow `connectors/gmail.py` pattern:
 ---
 
 ## Roadmap (remaining)
-
-### Phase D — Web channel
-- `channels/web.py` — FastAPI + WebSocket/SSE for streaming responses
-- Minimal HTML/JS frontend served by the same process
-- Simple token-based auth for mobile access
 
 ### Phase E — Module schema & community contributions
 - Document `Tool`, `Channel`, `Connector` Protocols in `CONTRIBUTING.md`
