@@ -112,6 +112,11 @@ async def test_stop_is_safe_when_never_started() -> None:
     scheduler.stop()  # must not raise
 
 
+def test_scheduler_uses_utc_timezone() -> None:
+    scheduler = Scheduler(Config(), _make_agent("x"), FakeChannel())
+    assert str(scheduler._scheduler.timezone) == "UTC"
+
+
 def test_parse_time_midnight() -> None:
     trigger = _parse_time("00:00")
     fields = {f.name: f for f in trigger.fields}

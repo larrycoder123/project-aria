@@ -30,7 +30,10 @@ class Scheduler:
         self._config = config
         self._agent = agent
         self._channel = channel
-        self._scheduler = AsyncIOScheduler()
+        # Pin to UTC so configured times are host-independent. Without this,
+        # APScheduler uses the host's local timezone, which contradicts the
+        # documented config convention (e.g. "06:00" meaning 08:00 Vienna).
+        self._scheduler = AsyncIOScheduler(timezone="UTC")
 
     def start(self) -> None:
         """Register configured jobs and start the background scheduler."""
