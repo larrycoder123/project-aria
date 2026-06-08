@@ -479,3 +479,128 @@ async def test_compaction_failure_is_graceful(caplog: pytest.LogCaptureFixture) 
     assert "turn1" in [m.content for m in agent.state.messages]  # nothing dropped
     assert any("compaction failed" in r.getMessage().lower() for r in caplog.records)
     assert TurnComplete() in events
+
+
+async def test_compaction_skipped_when_summary_is_empty(caplog: pytest.LogCaptureFixture) -> None:
+    """An empty summary must not drop messages, and the no-op must be logged."""
+    provider = FakeProvider(
+        scripts=[
+            [],  # summarization call yields nothing -> empty summary
+            [TextDelta(text="ok")],  # the turn
+        ]
+    )
+    agent = Agent(
+        provider=provider,
+        registry=Registry(),
+        check_permission=FakePermission(),
+        history_token_budget=0,
+        keep_last_turns=2,
+    )
+    for message in _conversation():
+        agent.state.append(message)
+
+    with caplog.at_level(logging.WARNING):
+        [_ async for _ in agent.run_turn("turn4")]
+
+    assert agent.state.summary == ""  # nothing stored
+    assert "turn1" in [m.content for m in agent.state.messages]  # nothing dropped
+    assert any("empty summary" in r.getMessage().lower() for r in caplog.records)
+
+
+async def test_rolling_resummarization_folds_in_prior_summary() -> None:
+    provider = FakeProvider(
+        scripts=[
+            [TextDelta(text="summary v2")],  # 2nd compaction sees the prior summary
+            [TextDelta(text="ok")],  # the turn
+        ]
+    )
+    agent = Agent(
+        provider=provider,
+        registry=Registry(),
+        check_permission=FakePermission(),
+        history_token_budget=0,
+        keep_last_turns=2,
+    )
+    agent.state.summary = "summary v1"  # a prior running summary already exists
+    for message in _conversation():
+        agent.state.append(message)
+
+    [_ async for _ in agent.run_turn("turn4")]
+
+    # The summarization prompt carried the prior summary, and it was replaced.
+    summary_messages, _ = provider.received_calls[0]
+    assert "summary v1" in summary_messages[0].content
+    assert agent.state.summary == "summary v2"
+
+
+async def test_compaction_then_tool_turn_carries_summary() -> None:
+    tool = FakeTool(name="read", scripted_results=[ToolResult(tool_call_id="", content="BODY")])
+    call = ToolCall(id="c1", name="read", arguments="{}")
+    provider = FakeProvider(
+        scripts=[
+            [TextDelta(text="summary")],  # compaction
+            [ToolCallRequested(tool_call=call)],  # turn round 1: a tool call
+            [TextDelta(text="done")],  # turn round 2: final answer
+        ]
+    )
+    agent = Agent(
+        provider=provider,
+        registry=Registry([tool]),
+        check_permission=FakePermission(),
+        history_token_budget=0,
+        keep_last_turns=2,
+    )
+    for message in _conversation():
+        agent.state.append(message)
+
+    events = [e async for e in agent.run_turn("turn4")]
+
+    assert agent.state.summary == "summary"
+    assert tool.received == [call]
+    # The tool round's provider call carries the summary in its system message.
+    tool_round_messages, _ = provider.received_calls[1]
+    assert "summary" in tool_round_messages[0].content
+    assert TurnComplete() in events
+
+
+async def test_compaction_survives_turn_rollback() -> None:
+    """Compaction commits before the checkpoint, so a failed turn rolls back only
+    the new turn, not the summarized-away history."""
+
+    class _SummaryThenExplode:
+        model = "boom"
+        temperature = 0.7
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def stream(
+            self,
+            messages: Sequence[Message],
+            tools: Sequence[ToolSchema],
+        ) -> AsyncIterator[AgentEvent]:
+            self.calls += 1
+            if self.calls == 1:  # the summarization call
+                yield TextDelta(text="summary")
+                return
+            yield TextDelta(text="partial")
+            raise RuntimeError("network died")
+
+    agent = Agent(
+        provider=_SummaryThenExplode(),
+        registry=Registry(),
+        check_permission=FakePermission(),
+        history_token_budget=0,
+        keep_last_turns=2,
+    )
+    for message in _conversation():
+        agent.state.append(message)
+
+    with pytest.raises(RuntimeError, match="network died"):
+        async for _ in agent.run_turn("turn4"):
+            pass
+
+    contents = [m.content for m in agent.state.messages]
+    assert agent.state.summary == "summary"  # compaction survived
+    assert "turn1" not in contents  # summarized away, not restored
+    assert "turn4" not in contents  # the failed turn was rolled back

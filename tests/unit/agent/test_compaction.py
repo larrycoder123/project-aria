@@ -4,6 +4,7 @@ import pytest
 
 from aria.agent.compaction import (
     build_summary_prompt,
+    estimate_history_tokens,
     estimate_message_tokens,
     estimate_tokens,
     find_turn_starts,
@@ -118,3 +119,37 @@ def test_render_for_summary_includes_roles_and_tool_calls() -> None:
 
     assert "user: hi" in rendered
     assert "assistant: ok [called tools: list_tasks]" in rendered
+
+
+def test_render_for_summary_skips_blank_messages() -> None:
+    messages = [Message(role="assistant", content="   "), _msg("user", content="real")]
+
+    rendered = render_for_summary(messages)
+
+    assert rendered == "user: real"  # the whitespace-only, tool-less message is omitted
+
+
+def test_estimate_message_tokens_accumulates_multiple_tool_calls() -> None:
+    one_call = Message(
+        role="assistant",
+        content="",
+        tool_calls=(ToolCall(id="a", name="read", arguments="{}"),),
+    )
+    two_calls = Message(
+        role="assistant",
+        content="",
+        tool_calls=(
+            ToolCall(id="a", name="read", arguments="{}"),
+            ToolCall(id="b", name="write", arguments='{"x": 1}'),
+        ),
+    )
+
+    assert estimate_message_tokens(two_calls) > estimate_message_tokens(one_call)
+
+
+def test_estimate_history_tokens_includes_system_and_summary() -> None:
+    messages = [_msg("user", content="hi")]
+    base = estimate_history_tokens(messages, system_prompt="", summary="")
+    with_summary = estimate_history_tokens(messages, system_prompt="", summary="x" * 40)
+
+    assert with_summary == base + 10  # 40 chars / 4 chars-per-token

@@ -105,11 +105,11 @@ def _from_dict(raw: Mapping[str, Any]) -> Config:
         max_iterations=_as_int(
             raw.get("max_iterations", defaults.max_iterations), "max_iterations"
         ),
-        history_token_budget=_as_int(
+        history_token_budget=_as_positive_int(
             raw.get("history_token_budget", defaults.history_token_budget),
             "history_token_budget",
         ),
-        keep_last_turns=_as_int(
+        keep_last_turns=_as_positive_int(
             raw.get("keep_last_turns", defaults.keep_last_turns), "keep_last_turns"
         ),
         channel=_as_channel(raw.get("channel", defaults.channel)),
@@ -147,6 +147,13 @@ def _as_int(value: object, field: str) -> int:
     if isinstance(value, int) and not isinstance(value, bool):
         return value
     raise ConfigError(f"{field} must be an integer, got {type(value).__name__}")
+
+
+def _as_positive_int(value: object, field: str) -> int:
+    number = _as_int(value, field)
+    if number < 1:
+        raise ConfigError(f"{field} must be at least 1, got {number}")
+    return number
 
 
 def _as_permission_mode(value: object) -> PermissionMode:

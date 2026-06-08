@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import logging
 from pathlib import Path
 
 from aria.app import AppContext, build
@@ -26,6 +27,9 @@ async def _run(ctx: AppContext, channel: Channel) -> None:
 
 
 def main() -> None:
+    # Surface warnings to stderr (failed history compaction, scheduler job
+    # failures); without this the app's library loggers go to nobody.
+    logging.basicConfig(level=logging.WARNING)
     cwd = Path.cwd()
     config = load_config(cwd=cwd)
     channel = build_channel(config)

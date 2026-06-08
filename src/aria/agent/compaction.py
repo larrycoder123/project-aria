@@ -65,7 +65,8 @@ def select_compaction_cut(
     Compaction triggers only when estimated context exceeds token_budget. The cut
     lands on a turn boundary (a user message) so an assistant tool call is never
     split from its tool result, and the most recent keep_last_turns turns are
-    always kept verbatim.
+    always kept verbatim. Those recent turns are never summarized, so a single
+    oversized turn can still exceed token_budget: the budget is a soft floor.
     """
     if keep_last_turns < 1:
         raise ValueError("keep_last_turns must be at least 1")

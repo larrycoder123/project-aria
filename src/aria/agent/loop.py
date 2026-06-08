@@ -99,11 +99,20 @@ class Agent:
         older = self.state.messages[:cut]
         try:
             new_summary = await self._summarize(self.state.summary, older)
-        except Exception:
-            _logger.warning("History compaction failed; continuing without it", exc_info=True)
+        except Exception as exc:
+            # Compaction is best-effort: a summarizer failure must never break the
+            # turn, so we catch broadly on purpose. select_compaction_cut runs
+            # outside this block, so cut-selection bugs still surface.
+            _logger.warning(
+                "History compaction failed (%s); continuing uncompacted",
+                type(exc).__name__,
+                exc_info=True,
+            )
             return
-        if new_summary:
-            self.state.replace_prefix_with_summary(cut, new_summary)
+        if not new_summary:
+            _logger.warning("History compaction produced an empty summary; continuing uncompacted")
+            return
+        self.state.replace_prefix_with_summary(cut, new_summary)
 
     async def _summarize(self, prior_summary: str, older_messages: Sequence[Message]) -> str:
         """Call the provider with no tools to fold older messages into the summary."""

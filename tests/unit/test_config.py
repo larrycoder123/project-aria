@@ -68,6 +68,20 @@ def test_history_compaction_settings_round_trip(tmp_path: Path) -> None:
     assert config.keep_last_turns == 6
 
 
+def test_keep_last_turns_below_one_raises(tmp_path: Path) -> None:
+    user_path = tmp_path / "user.toml"
+    _write(user_path, "keep_last_turns = 0\n")
+    with pytest.raises(ConfigError, match="keep_last_turns"):
+        load_config(cwd=tmp_path, user_config_path=user_path)
+
+
+def test_history_token_budget_below_one_raises(tmp_path: Path) -> None:
+    user_path = tmp_path / "user.toml"
+    _write(user_path, "history_token_budget = 0\n")
+    with pytest.raises(ConfigError, match="history_token_budget"):
+        load_config(cwd=tmp_path, user_config_path=user_path)
+
+
 def test_permission_mode_ask_each_parses(tmp_path: Path) -> None:
     user_path = tmp_path / "user.toml"
     _write(user_path, 'permission_mode = "ask_each"\n')

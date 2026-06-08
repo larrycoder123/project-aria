@@ -28,6 +28,6 @@ class State:
         del self._messages[length:]
 
     def replace_prefix_with_summary(self, cut: int, summary: str) -> None:
-        """Drop the first `cut` messages and store their condensed summary."""
+        """Drop the first `cut` messages and replace the running summary."""
         del self._messages[:cut]
         self.summary = summary
