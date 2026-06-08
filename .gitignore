@@ -23,3 +23,7 @@ CLAUDE_CONTEXT.md
 # Local provider-key secrets (default path is the user data dir; this also guards
 # against a repo-local secrets path). Never commit API keys.
 secrets.json
+
+# Local environment secrets, auto-loaded at startup by cli._load_dotenv.
+# Never commit real keys; .env.example is the committed template.
+.env
