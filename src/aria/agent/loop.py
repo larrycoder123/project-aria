@@ -98,6 +98,7 @@ class Agent:
                             role="tool",
                             content=event.result.content,
                             tool_call_id=event.result.tool_call_id,
+                            is_error=event.result.is_error,
                         )
                     )
                 yield event

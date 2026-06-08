@@ -219,6 +219,25 @@ def test_collapses_adjacent_tool_messages_into_one_user_turn() -> None:
     ]
 
 
+def test_error_tool_result_carries_is_error_flag() -> None:
+    msgs_in = [
+        Message(role="tool", content="boom", tool_call_id="c1", is_error=True),
+        Message(role="tool", content="ok", tool_call_id="c2"),
+    ]
+
+    _, msgs = _split_system_and_convert(msgs_in)
+
+    assert msgs == [
+        {
+            "role": "user",
+            "content": [
+                {"type": "tool_result", "tool_use_id": "c1", "content": "boom", "is_error": True},
+                {"type": "tool_result", "tool_use_id": "c2", "content": "ok"},
+            ],
+        }
+    ]
+
+
 # --- tool schema conversion ---------------------------------------------------
 
 
