@@ -392,13 +392,14 @@ def _conversation() -> list[Message]:
 
 
 async def test_compaction_summarizes_old_turns_when_over_budget() -> None:
+    provider = FakeProvider(
+        scripts=[
+            [TextDelta(text="condensed history")],  # the summarization call
+            [TextDelta(text="ok")],  # the actual turn
+        ]
+    )
     agent = Agent(
-        provider=FakeProvider(
-            scripts=[
-                [TextDelta(text="condensed history")],  # the summarization call
-                [TextDelta(text="ok")],  # the actual turn
-            ]
-        ),
+        provider=provider,
         registry=Registry(),
         check_permission=FakePermission(),
         history_token_budget=0,  # force over budget so compaction always triggers
@@ -415,18 +416,19 @@ async def test_compaction_summarizes_old_turns_when_over_budget() -> None:
     assert "turn1" not in contents
     assert "turn2" in contents
     # First provider call was the summarization (no tools), carrying the dropped turn.
-    summary_messages, summary_tools = agent.provider.received_calls[0]
+    summary_messages, summary_tools = provider.received_calls[0]
     assert summary_tools == ()
     assert "turn1" in summary_messages[0].content
     # The turn call's system message now carries the summary.
-    turn_messages, _ = agent.provider.received_calls[1]
+    turn_messages, _ = provider.received_calls[1]
     assert "condensed history" in turn_messages[0].content
     assert TurnComplete() in events
 
 
 async def test_no_compaction_when_under_budget() -> None:
+    provider = FakeProvider(scripts=[[TextDelta(text="ok")]])
     agent = Agent(
-        provider=FakeProvider(scripts=[[TextDelta(text="ok")]]),
+        provider=provider,
         registry=Registry(),
         check_permission=FakePermission(),
     )
@@ -437,7 +439,7 @@ async def test_no_compaction_when_under_budget() -> None:
 
     assert agent.state.summary == ""
     # Exactly one provider call (the turn); no summarization happened.
-    assert len(agent.provider.received_calls) == 1
+    assert len(provider.received_calls) == 1
 
 
 async def test_compaction_failure_is_graceful(caplog: pytest.LogCaptureFixture) -> None:
