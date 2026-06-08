@@ -29,6 +29,21 @@ def test_max_iterations_flows_from_config_to_agent(
     assert ctx.agent.max_iterations == 7
 
 
+def test_history_compaction_settings_flow_from_config_to_agent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    user_path = tmp_path / "config.toml"
+    user_path.write_text("history_token_budget = 1234\nkeep_last_turns = 9\n", encoding="utf-8")
+    config = load_config(cwd=tmp_path / "elsewhere", user_config_path=user_path)
+
+    ctx = build(config, _stub_prompt)
+
+    assert ctx.agent.history_token_budget == 1234
+    assert ctx.agent.keep_last_turns == 9
+
+
 def test_default_tools_are_registered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))

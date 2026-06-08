@@ -76,6 +76,8 @@ def build(
         check_permission=_permission_check(config, prompt_user, registry),
         system_prompt=system_prompt,
         max_iterations=config.max_iterations,
+        history_token_budget=config.history_token_budget,
+        keep_last_turns=config.keep_last_turns,
     )
     # Scheduled jobs run unattended, with no human to approve actions. Confine
     # them to read-only tools (denying everything else) so a prompt-injected or
@@ -91,6 +93,8 @@ def build(
         ),
         system_prompt=system_prompt,
         max_iterations=config.max_iterations,
+        history_token_budget=config.history_token_budget,
+        keep_last_turns=config.keep_last_turns,
     )
     # Persist live setting changes (slash commands + the web settings page) to the
     # project-level .aria.toml: it is highest precedence on reload, so a change written

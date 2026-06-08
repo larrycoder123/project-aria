@@ -1,9 +1,11 @@
 """Agent loop."""
 
-from collections.abc import AsyncIterator
+import logging
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from typing import assert_never
 
+from aria.agent.compaction import build_summary_prompt, select_compaction_cut
 from aria.agent.prompt import DEFAULT_SYSTEM_PROMPT
 from aria.agent.state import State
 from aria.errors import AriaError
@@ -21,6 +23,10 @@ from aria.tools.registry import Registry
 
 type ProviderEvent = TextDelta | ToolCallRequested
 
+_logger = logging.getLogger(__name__)
+
+_SUMMARY_HEADER = "Summary of earlier conversation (older turns were condensed to save context):"
+
 
 @dataclass(slots=True)
 class Agent:
@@ -33,8 +39,13 @@ class Agent:
     system_prompt: str = DEFAULT_SYSTEM_PROMPT
     max_iterations: int = 25
     """Cap on provider rounds per turn."""
+    history_token_budget: int = 8000
+    """Estimated-token ceiling above which older turns are summarized."""
+    keep_last_turns: int = 4
+    """Most recent turns always kept verbatim during compaction."""
 
     async def run_turn(self, user_input: str) -> AsyncIterator[AgentEvent]:
+        await self._maybe_compact()
         checkpoint = len(self.state)
         try:
             self.state.append(Message(role="user", content=user_input))
@@ -73,6 +84,44 @@ class Agent:
             # Drop partial turn state after cancellation or failure.
             self.state.truncate(checkpoint)
             raise
+
+    async def _maybe_compact(self) -> None:
+        """Summarize the oldest turns when the history exceeds the token budget."""
+        cut = select_compaction_cut(
+            self.state.messages,
+            system_prompt=self.system_prompt,
+            summary=self.state.summary,
+            token_budget=self.history_token_budget,
+            keep_last_turns=self.keep_last_turns,
+        )
+        if cut <= 0:
+            return
+        older = self.state.messages[:cut]
+        try:
+            new_summary = await self._summarize(self.state.summary, older)
+        except Exception as exc:
+            # Compaction is best-effort: a summarizer failure must never break the
+            # turn, so we catch broadly on purpose. select_compaction_cut runs
+            # outside this block, so cut-selection bugs still surface.
+            _logger.warning(
+                "History compaction failed (%s); continuing uncompacted",
+                type(exc).__name__,
+                exc_info=True,
+            )
+            return
+        if not new_summary:
+            _logger.warning("History compaction produced an empty summary; continuing uncompacted")
+            return
+        self.state.replace_prefix_with_summary(cut, new_summary)
+
+    async def _summarize(self, prior_summary: str, older_messages: Sequence[Message]) -> str:
+        """Call the provider with no tools to fold older messages into the summary."""
+        prompt = build_summary_prompt(prior_summary, older_messages)
+        parts: list[str] = []
+        async for event in self.provider.stream([Message(role="user", content=prompt)], ()):
+            if isinstance(event, TextDelta):
+                parts.append(event.text)
+        return "".join(parts).strip()
 
     async def _provider_events(self) -> AsyncIterator[ProviderEvent]:
         async for event in self.provider.stream(
@@ -128,4 +177,7 @@ class Agent:
         yield ToolCallCompleted(result=await tool.run(call))
 
     def _messages_for_provider(self) -> list[Message]:
-        return [Message(role="system", content=self.system_prompt), *self.state.messages]
+        system_content = self.system_prompt
+        if self.state.summary:
+            system_content = f"{system_content}\n\n{_SUMMARY_HEADER}\n{self.state.summary}"
+        return [Message(role="system", content=system_content), *self.state.messages]

@@ -43,3 +43,19 @@ def test_truncates_to_checkpoint() -> None:
     state.truncate(checkpoint)
 
     assert state.messages == (Message(role="user", content="kept"),)
+
+
+def test_summary_defaults_empty() -> None:
+    assert State().summary == ""
+
+
+def test_replace_prefix_with_summary_drops_prefix_and_stores_summary() -> None:
+    state = State()
+    state.append(Message(role="user", content="old 1"))
+    state.append(Message(role="assistant", content="old 2"))
+    state.append(Message(role="user", content="recent"))
+
+    state.replace_prefix_with_summary(2, "summary of old turns")
+
+    assert state.messages == (Message(role="user", content="recent"),)
+    assert state.summary == "summary of old turns"
