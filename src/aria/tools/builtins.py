@@ -11,6 +11,7 @@ from aria.tools.events import CreateEvent, DeleteEvent, ListEvents
 from aria.tools.gmail import AuthenticateGoogle, ListEmails, ReadEmail, SearchEmails, SendEmail
 from aria.tools.google_calendar import CreateGoogleEvent, DeleteGoogleEvent, ListGoogleEvents
 from aria.tools.list_files import ListFiles
+from aria.tools.memory import DeleteMemory, SetMemory
 from aria.tools.move import Move
 from aria.tools.notes import CreateNote, DeleteNote, ListNotes, SearchNotes, UpdateNote
 from aria.tools.protocol import Tool
@@ -47,6 +48,8 @@ def storage_tools(store: Store) -> tuple[Tool, ...]:
         CreateEvent(store),
         ListEvents(store),
         DeleteEvent(store),
+        SetMemory(store),
+        DeleteMemory(store),
     )
 
 

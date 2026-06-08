@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime
 
 from aria.models import ToolCall
-from aria.storage.models import CalendarEvent, Note, Task
+from aria.storage.models import CalendarEvent, MemoryBlock, Note, Task
 from aria.tools.events import CreateEvent, DeleteEvent, ListEvents
 
 
@@ -93,6 +93,15 @@ class FakeStore:
         raise NotImplementedError
 
     async def search_notes(self, *, query: str, limit: int) -> list[Note]:
+        raise NotImplementedError
+
+    async def list_memory_blocks(self) -> list[MemoryBlock]:
+        raise NotImplementedError
+
+    async def set_memory_block(self, label: str, *, content: str) -> MemoryBlock:
+        raise NotImplementedError
+
+    async def delete_memory_block(self, label: str) -> bool:
         raise NotImplementedError
 
 

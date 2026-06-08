@@ -231,6 +231,42 @@ async def test_system_prompt_is_prepended_to_provider_messages() -> None:
     assert all(m.role != "system" for m in agent.state.messages)
 
 
+async def test_memory_loader_injects_durable_memory_into_system_prompt() -> None:
+    provider = FakeProvider(scripts=[[TextDelta(text="hi")]])
+
+    async def load_memory() -> str:
+        return "[profile] Michi prefers Python"
+
+    agent = Agent(
+        provider=provider,
+        registry=Registry(),
+        check_permission=FakePermission(),
+        system_prompt="base",
+        memory_loader=load_memory,
+    )
+
+    [_ async for _ in agent.run_turn("hello")]
+
+    system = provider.received_calls[0][0][0]
+    assert system.role == "system"
+    assert "base" in system.content
+    assert "[profile] Michi prefers Python" in system.content
+
+
+async def test_no_memory_loader_leaves_system_prompt_unchanged() -> None:
+    provider = FakeProvider(scripts=[[TextDelta(text="hi")]])
+    agent = Agent(
+        provider=provider,
+        registry=Registry(),
+        check_permission=FakePermission(),
+        system_prompt="base",
+    )
+
+    [_ async for _ in agent.run_turn("hello")]
+
+    assert provider.received_calls[0][0][0] == Message(role="system", content="base")
+
+
 async def test_loop_blocks_on_permission_callable_before_dispatching_tool() -> None:
     """Mid-stream gating: tool call is yielded, then the loop awaits permission
     before the tool runs and before `ToolCallCompleted` is yielded."""

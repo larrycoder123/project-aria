@@ -75,6 +75,8 @@ def test_default_tools_are_registered(tmp_path: Path, monkeypatch: pytest.Monkey
         "create_event",
         "list_events",
         "delete_event",
+        "set_memory",
+        "delete_memory",
     }
 
 

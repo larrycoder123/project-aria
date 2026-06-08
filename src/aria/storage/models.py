@@ -35,3 +35,12 @@ class CalendarEvent:
     location: str | None
     created_at: str
     updated_at: str
+
+
+@dataclass(frozen=True, slots=True)
+class MemoryBlock:
+    """A durable, labelled fact about the user, always injected into the prompt."""
+
+    label: str
+    content: str
+    updated_at: str

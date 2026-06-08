@@ -1,7 +1,7 @@
 """Agent loop."""
 
 import logging
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from typing import assert_never
 
@@ -26,6 +26,9 @@ type ProviderEvent = TextDelta | ToolCallRequested
 _logger = logging.getLogger(__name__)
 
 _SUMMARY_HEADER = "Summary of earlier conversation (older turns were condensed to save context):"
+_MEMORY_HEADER = (
+    "Durable memory about the user (persists across sessions; keep it current with set_memory):"
+)
 
 
 @dataclass(slots=True)
@@ -43,8 +46,13 @@ class Agent:
     """Estimated-token ceiling above which older turns are summarized."""
     keep_last_turns: int = 4
     """Most recent turns always kept verbatim during compaction."""
+    memory_loader: Callable[[], Awaitable[str]] | None = None
+    """Optional async source of durable memory text injected into the system prompt each turn."""
+    _memory_text: str = ""
 
     async def run_turn(self, user_input: str) -> AsyncIterator[AgentEvent]:
+        if self.memory_loader is not None:
+            self._memory_text = await self.memory_loader()
         await self._maybe_compact()
         checkpoint = len(self.state)
         try:
@@ -178,6 +186,8 @@ class Agent:
 
     def _messages_for_provider(self) -> list[Message]:
         system_content = self.system_prompt
+        if self._memory_text:
+            system_content = f"{system_content}\n\n{_MEMORY_HEADER}\n{self._memory_text}"
         if self.state.summary:
             system_content = f"{system_content}\n\n{_SUMMARY_HEADER}\n{self.state.summary}"
         return [Message(role="system", content=system_content), *self.state.messages]
