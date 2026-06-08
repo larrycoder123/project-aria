@@ -109,7 +109,7 @@ class Agent:
             yield ToolCallCompleted(
                 result=ToolResult(
                     tool_call_id=call.id,
-                    content="User denied permission to run this tool.",
+                    content="Permission to run this tool was denied.",
                     is_error=True,
                 )
             )

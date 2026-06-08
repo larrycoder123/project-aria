@@ -13,8 +13,8 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-# Priority is stored as text, so a plain `ORDER BY priority` sorts it
-# alphabetically (medium, low, high). Rank it explicitly: high first.
+# Priority is stored as text, so ordering by the column sorts it
+# alphabetically (high, low, medium), not by urgency. Rank explicitly: high first.
 _TASK_ORDER = (
     "ORDER BY CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 "
     "WHEN 'low' THEN 2 ELSE 3 END, due_date ASC, created_at ASC"

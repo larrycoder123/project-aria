@@ -8,6 +8,9 @@ from apscheduler.triggers.cron import CronTrigger
 from aria.agent.loop import Agent
 from aria.channels.protocol import Channel
 from aria.config import Config
+from aria.events import ToolCallCompleted
+
+_logger = logging.getLogger(__name__)
 
 _DAILY_BRIEFING_PROMPT = (
     "Generate a concise daily briefing. "
@@ -32,7 +35,7 @@ class Scheduler:
         self._channel = channel
         # Pin to UTC so configured times are host-independent. Without this,
         # APScheduler uses the host's local timezone, which contradicts the
-        # documented config convention (e.g. "06:00" meaning 08:00 Vienna).
+        # documented config convention (e.g. "06:00" meaning 08:00 Vienna in summer).
         self._scheduler = AsyncIOScheduler(timezone="UTC")
 
     def start(self) -> None:
@@ -61,9 +64,13 @@ class Scheduler:
     async def _run_turn(self, message: str) -> None:
         try:
             async for event in self._agent.run_turn(message):
+                if isinstance(event, ToolCallCompleted) and event.result.is_error:
+                    # Unattended jobs have no operator watching the channel, so a
+                    # denied or failed tool call is logged to leave an audit trail.
+                    _logger.warning("Scheduled job tool call failed: %s", event.result.content)
                 await self._channel.render_event(event)
         except Exception:
-            logging.exception("Scheduled job failed")
+            _logger.exception("Scheduled job failed (prompt=%r)", message[:80])
 
 
 def _parse_time(value: str) -> CronTrigger:
