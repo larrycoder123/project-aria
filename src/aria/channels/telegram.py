@@ -10,6 +10,7 @@ from telegram.ext import Application, ContextTypes, MessageHandler, filters
 
 from aria.agent.loop import Agent
 from aria.channels.base import BaseChannel
+from aria.channels.formatting import format_tool_result, truncate
 from aria.commands.context import CommandContext
 from aria.commands.registry import SlashCommands
 from aria.config import ConfigError
@@ -100,8 +101,8 @@ class TelegramChannel(BaseChannel):
                 await updater.stop()
                 await self._application.stop()
 
-    async def send_text(self, text: str, *, end: str = "\n") -> None:
-        """Send text to the connected Telegram chat."""
+    async def send_text(self, text: str, *, end: str = "\n", style: str | None = None) -> None:
+        """Send text to the connected Telegram chat (`style` is ignored)."""
         chat_id = self._active_chat_id if self._active_chat_id is not None else self._chat_id
         if chat_id is None:
             return
@@ -118,12 +119,12 @@ class TelegramChannel(BaseChannel):
             case ToolCallRequested():
                 await self._flush_assistant_text()
                 await self.send_text(
-                    f"tool requested: {event.tool_call.name} {event.tool_call.arguments}"
+                    f"tool requested: {event.tool_call.name} {truncate(event.tool_call.arguments)}"
                 )
             case ToolCallStarted():
                 await self.send_text(f"tool started: {event.tool_call.name}")
             case ToolCallCompleted():
-                await self.send_text(f"tool result: {event.result.content}")
+                await self.send_text(format_tool_result(event.result))
             case TurnComplete():
                 await self._flush_assistant_text()
 

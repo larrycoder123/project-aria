@@ -1,6 +1,7 @@
 """Shared behavior for text-oriented channels."""
 
 from aria.agent.loop import Agent
+from aria.channels.formatting import format_tool_result, truncate
 from aria.commands.registry import SlashCommandError, SlashCommands
 from aria.events import (
     AgentEvent,
@@ -56,18 +57,27 @@ class BaseChannel:
             case TextDelta():
                 await self.send_text(event.text, end="")
             case ToolCallRequested():
+                args = truncate(event.tool_call.arguments)
                 await self.send_text(
-                    f"\ntool requested: {event.tool_call.name} {event.tool_call.arguments}"
+                    f"\ntool requested: {event.tool_call.name} {args}",
+                    style="dim",
                 )
             case ToolCallStarted():
-                await self.send_text(f"tool started: {event.tool_call.name}")
+                await self.send_text(f"tool started: {event.tool_call.name}", style="dim")
             case ToolCallCompleted():
-                await self.send_text(f"tool result: {event.result.content}")
+                await self.send_text(
+                    format_tool_result(event.result),
+                    style="red" if event.result.is_error else "dim",
+                )
             case TurnComplete():
                 await self.send_text("")
 
-    async def send_text(self, text: str, *, end: str = "\n") -> None:
-        """Send text to the channel."""
+    async def send_text(self, text: str, *, end: str = "\n", style: str | None = None) -> None:
+        """Send text to the channel.
+
+        `style` is an optional rich style name (e.g. "dim", "red") that styled
+        channels may honor; plain channels ignore it.
+        """
         raise NotImplementedError
 
 

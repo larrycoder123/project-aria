@@ -21,7 +21,7 @@ class FakeChannel(BaseChannel):
     def __init__(self) -> None:
         self.sent: list[str] = []
 
-    async def send_text(self, text: str, *, end: str = "\n") -> None:
+    async def send_text(self, text: str, *, end: str = "\n", style: str | None = None) -> None:
         self.sent.append(text)
 
     async def confirm_tool(self, call: ToolCall) -> PermissionDecision:
