@@ -59,9 +59,13 @@ class TerminalChannel(BaseChannel):
 
             await self.handle_user_input(agent, slash_commands, user_input, skills)
 
-    async def send_text(self, text: str, *, end: str = "\n") -> None:
-        """Print text to the terminal."""
-        self._console.print(text, end=end)
+    async def send_text(self, text: str, *, end: str = "\n", style: str | None = None) -> None:
+        """Print text to the terminal.
+
+        `markup=False` so brackets in model output aren't parsed as rich markup;
+        `style` applies our own dim/red styling to tool lines and errors.
+        """
+        self._console.print(text, end=end, style=style, markup=False, highlight=False)
 
     async def _render_banner(self, slash_commands: SlashCommands) -> None:
         commands = ", ".join(f"/{name}" for name in slash_commands.names())
