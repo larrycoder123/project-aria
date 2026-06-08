@@ -1,12 +1,6 @@
 """Tests for the web provider-keys endpoint (Phase 4 — /api/settings/keys).
 
-STUB MODE / RED: `WebChannel.__init__` does not yet accept a `secrets_path`
-argument and the `/api/settings/keys` route does not exist. Constructing
-`WebChannel(token=..., secrets_path=...)` raises `TypeError` (unexpected keyword
-argument) and hitting the route returns 404 — both are the intended RED state,
-encoding the contract the implementation must satisfy.
-
-Interface contract encoded here (honor these when implementing keys):
+Interface contract (`/api/settings/keys`, behind the bearer token):
   * NEW: `WebChannel(token=..., secrets_path: Path | None = None)` — where the
     channel reads/writes provider keys.
   * `POST /api/settings/keys` (auth) JSON `{"provider": "openai",
@@ -148,3 +142,18 @@ def test_post_key_without_token_is_unauthorized(tmp_path: Path) -> None:
         )
 
     assert response.status_code == 401
+
+
+# 5. An empty key is rejected (min_length guard), not written.
+def test_post_empty_key_is_rejected(tmp_path: Path) -> None:
+    secrets_path = tmp_path / "secrets.json"
+    agent = _agent()
+
+    with _client(agent, secrets_path) as client:
+        response = client.post(
+            "/api/settings/keys",
+            json={"provider": "openai", "key": ""},
+            headers=_auth(),
+        )
+
+    assert response.status_code == 422

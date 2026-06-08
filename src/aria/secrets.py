@@ -11,6 +11,7 @@ callers expose only the source (`env` / `file` / `unset`).
 """
 
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Literal
@@ -20,6 +21,8 @@ import platformdirs
 from aria.config import ProviderName
 
 type KeySource = Literal["env", "file", "unset"]
+
+_logger = logging.getLogger(__name__)
 
 _ENV_VARS: dict[ProviderName, str] = {
     "openai": "OPENAI_API_KEY",
@@ -67,14 +70,31 @@ def save_provider_key(
 
 
 def _read_all(path: Path) -> dict[str, str]:
-    """Read the secrets file as a string->string map; empty on any read error."""
+    """Read the secrets file as a string->string map.
+
+    A missing file is the normal "no keys yet" case and returns empty quietly.
+    A file that exists but is unreadable or malformed (half-written, hand-edited)
+    is a real problem: log it loudly and degrade to empty so the app still
+    starts, rather than silently reporting configured keys as unset.
+    """
     if not path.is_file():
         return {}
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
+        _logger.error(
+            "secrets file at %s is unreadable or malformed; treating as empty "
+            "(fix or delete it, or set the key via env var)",
+            path,
+            exc_info=True,
+        )
         return {}
     if not isinstance(raw, dict):
+        _logger.error(
+            "secrets file at %s must be a JSON object, got %s; treating as empty",
+            path,
+            type(raw).__name__,
+        )
         return {}
     return {str(name): str(value) for name, value in raw.items()}
 

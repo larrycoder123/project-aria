@@ -10,6 +10,7 @@ import contextlib
 import hmac
 import json
 import logging
+import tomllib
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any, assert_never
@@ -63,7 +64,7 @@ class _SettingsIn(BaseModel):
     """
 
     provider: ProviderName | None = None
-    model: str | None = None
+    model: str | None = Field(default=None, min_length=1)
     # Same 0.0-2.0 bound the /temperature command enforces.
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
     permission_mode: PermissionMode | None = None
@@ -75,7 +76,7 @@ class _KeyIn(BaseModel):
     """Request body for POST /api/settings/keys: a provider key to store."""
 
     provider: ProviderName
-    key: str
+    key: str = Field(min_length=1)
 
 
 _KEY_PROVIDERS: tuple[ProviderName, ...] = ("openai", "anthropic")
@@ -265,7 +266,14 @@ class WebChannel:
         # command context, so this endpoint is always mounted.
         @app.post("/api/settings/keys", dependencies=[Depends(require_token)])
         async def post_key(body: _KeyIn) -> dict[str, str]:
-            save_provider_key(body.provider, body.key, secrets_path=self._secrets_path)
+            try:
+                save_provider_key(body.provider, body.key, secrets_path=self._secrets_path)
+            except OSError as exc:
+                _logger.exception("failed to write %s key to the secrets file", body.provider)
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"could not save key: {exc.strerror or exc} (data dir writable?)",
+                ) from exc
             return {"status": "ok", "provider": body.provider, "source": "file"}
 
         if command_context is not None:
@@ -277,7 +285,14 @@ class WebChannel:
 
             @app.post("/api/settings", dependencies=[Depends(require_token)])
             async def post_settings(body: _SettingsIn) -> dict[str, Any]:
-                restart_required = _apply_settings(settings_ctx, body)
+                try:
+                    restart_required = _apply_settings(settings_ctx, body)
+                except (OSError, tomllib.TOMLDecodeError) as exc:
+                    _logger.exception("failed to persist settings update")
+                    raise HTTPException(
+                        status_code=500,
+                        detail=f"could not save settings: {exc} (.aria.toml valid + writable?)",
+                    ) from exc
                 return {
                     **_settings_payload(settings_ctx, self._secrets_path),
                     "restart_required": restart_required,

@@ -1,10 +1,6 @@
 """Tests for the provider-key secrets resolver (Phase 4 — core logic).
 
-STUB MODE / RED: the module `aria.secrets` does not exist yet, so importing it
-fails and every test below errors in collection. That failing import is the
-intended RED state — it encodes the contract the implementation must satisfy.
-
-Interface contract encoded here (honor these when implementing `aria.secrets`):
+Behaviour contract (env first, then a 0600 secrets file):
   * `resolve_provider_key(provider: ProviderName, *,
         secrets_path: Path | None = None) -> str | None`
     ENV FIRST: `OPENAI_API_KEY` for "openai", `ANTHROPIC_API_KEY` for
@@ -27,6 +23,7 @@ from aria.config import ProviderName
 from aria.secrets import key_status, resolve_provider_key, save_provider_key
 
 _OPENAI: ProviderName = "openai"
+_ANTHROPIC: ProviderName = "anthropic"
 
 
 # 1. Env takes precedence over a (different) file value for both resolve + status.
@@ -88,3 +85,58 @@ def test_save_does_not_create_aria_toml(tmp_path: Path, monkeypatch: pytest.Monk
     save_provider_key(_OPENAI, "sk-no-toml", secrets_path=secrets_path)
 
     assert list(tmp_path.rglob(".aria.toml")) == []
+
+
+# 7. A corrupt/unreadable file degrades to empty AND logs loudly (never silent).
+def test_corrupt_file_degrades_and_logs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    secrets_path = tmp_path / "secrets.json"
+    secrets_path.write_text("{not valid json", encoding="utf-8")
+
+    with caplog.at_level("ERROR"):
+        assert resolve_provider_key(_OPENAI, secrets_path=secrets_path) is None
+        assert key_status(_OPENAI, secrets_path=secrets_path) == "unset"
+    assert any("unreadable or malformed" in record.message for record in caplog.records)
+
+
+# 8. Valid JSON that is not an object (list/scalar) degrades to empty.
+def test_non_object_json_degrades_to_empty(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    secrets_path = tmp_path / "secrets.json"
+    secrets_path.write_text('["sk-not-an-object"]', encoding="utf-8")
+
+    assert resolve_provider_key(_OPENAI, secrets_path=secrets_path) is None
+
+
+# 9. The anthropic path resolves from file, then env takes precedence.
+def test_anthropic_env_and_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    secrets_path = tmp_path / "secrets.json"
+    secrets_path.write_text('{"anthropic": "sk-ant-file"}', encoding="utf-8")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    assert resolve_provider_key(_ANTHROPIC, secrets_path=secrets_path) == "sk-ant-file"
+    assert key_status(_ANTHROPIC, secrets_path=secrets_path) == "file"
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-env")
+    assert resolve_provider_key(_ANTHROPIC, secrets_path=secrets_path) == "sk-ant-env"
+    assert key_status(_ANTHROPIC, secrets_path=secrets_path) == "env"
+
+
+# 10. Saving one provider's key preserves the other's; re-saving overwrites.
+def test_save_preserves_siblings_and_overwrites(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    secrets_path = tmp_path / "secrets.json"
+
+    save_provider_key(_OPENAI, "sk-openai-1", secrets_path=secrets_path)
+    save_provider_key(_ANTHROPIC, "sk-ant-1", secrets_path=secrets_path)
+    assert resolve_provider_key(_OPENAI, secrets_path=secrets_path) == "sk-openai-1"
+    assert resolve_provider_key(_ANTHROPIC, secrets_path=secrets_path) == "sk-ant-1"
+
+    save_provider_key(_OPENAI, "sk-openai-2", secrets_path=secrets_path)
+    assert resolve_provider_key(_OPENAI, secrets_path=secrets_path) == "sk-openai-2"
+    assert resolve_provider_key(_ANTHROPIC, secrets_path=secrets_path) == "sk-ant-1"

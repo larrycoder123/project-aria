@@ -31,24 +31,24 @@ class CommandContext:
         self.agent.provider.temperature = temperature
         save_setting("temperature", temperature, path=self.save_path)
 
+    # These take effect only at startup (provider needs a new client/key; permission_mode
+    # wires the permission check; the scheduler wires APScheduler jobs), so they persist
+    # without touching the running agent — the caller surfaces a restart notice. They
+    # persist BEFORE updating self.config so a failed write leaves memory and disk in
+    # agreement (there is no live effect to roll back). Unlike set_provider (terminal
+    # /provider), set_provider_persist never rebuilds self.agent.
     def set_provider_persist(self, provider: ProviderName) -> None:
-        # Switching providers needs a new client (and its API key) built at startup,
-        # so persist the choice without rebuilding the live agent. Unlike set_provider
-        # (used by the terminal /provider command), this never touches self.agent.
-        self.config = replace(self.config, provider=provider)
         save_setting("provider", provider, path=self.save_path)
+        self.config = replace(self.config, provider=provider)
 
-    # permission_mode and the scheduler only take effect at startup (they wire the
-    # agent's permission check and the APScheduler jobs), so these persist the new
-    # value without touching the running agent — the caller surfaces a restart notice.
     def set_permission_mode(self, mode: PermissionMode) -> None:
-        self.config = replace(self.config, permission_mode=mode)
         save_setting("permission_mode", mode, path=self.save_path)
+        self.config = replace(self.config, permission_mode=mode)
 
     def set_scheduler_daily_briefing(self, value: str) -> None:
-        self.config = replace(self.config, scheduler_daily_briefing=value)
         save_setting("scheduler_daily_briefing", value, path=self.save_path)
+        self.config = replace(self.config, scheduler_daily_briefing=value)
 
     def set_scheduler_weekly_review(self, value: str) -> None:
-        self.config = replace(self.config, scheduler_weekly_review=value)
         save_setting("scheduler_weekly_review", value, path=self.save_path)
+        self.config = replace(self.config, scheduler_weekly_review=value)

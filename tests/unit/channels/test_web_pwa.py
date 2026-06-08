@@ -1,11 +1,6 @@
 """Tests for the PWA app shell (Phase 5 — manifest + service worker).
 
-STUB MODE / RED: the `/manifest.json` and `/sw.js` routes do not exist yet
-(they return 404), and the index HTML does not yet reference the manifest or
-register the service worker. Those failures are the intended RED state,
-encoding the contract the implementation must satisfy.
-
-Interface contract encoded here (honor these when implementing the PWA shell):
+Interface contract (public app-shell routes, no auth):
   * `GET /manifest.json` -> 200; content-type `application/manifest+json` or
     `application/json`; JSON body has `name`, `short_name`, `start_url`,
     `display == "standalone"`, and a non-empty `icons` list. No auth required

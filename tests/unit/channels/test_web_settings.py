@@ -1,12 +1,6 @@
 """Tests for the web settings page (Phase 3 — /api/settings).
 
-STUB MODE / RED: the production `WebChannel.build_app` does not yet accept a
-keyword-only `command_context`, and the `/api/settings` GET/POST routes do not
-exist. Building the app with `command_context=...` raises `TypeError`
-(unexpected keyword argument) and hitting the routes returns 404 — both are the
-intended RED state, encoding the contract the implementation must satisfy.
-
-Interface contract encoded here (honor these when implementing settings):
+Interface contract (`/api/settings`, behind the bearer token):
   * NEW signature:
       `WebChannel.build_app(agent, slash_commands, skills=None, *,
                             command_context: CommandContext | None = None) -> FastAPI`
@@ -251,3 +245,59 @@ def test_post_settings_with_wrong_token_is_unauthorized(tmp_path: Path) -> None:
         )
 
     assert response.status_code == 401
+
+
+# 13. An empty POST body is a no-op: 200, no restart, nothing persisted.
+def test_post_empty_body_is_noop(tmp_path: Path) -> None:
+    agent = _agent()
+    context = _context(agent, tmp_path)
+
+    with _client(agent, context) as client:
+        response = client.post("/api/settings", json={}, headers=_auth())
+
+    assert response.status_code == 200
+    assert response.json()["restart_required"] is False
+    assert not context.save_path.exists()
+
+
+# 14. A weekly-review change persists AND requires a restart (symmetry with daily).
+def test_post_scheduler_weekly_review_requires_restart(tmp_path: Path) -> None:
+    agent = _agent()
+    context = _context(agent, tmp_path)
+
+    with _client(agent, context) as client:
+        response = client.post(
+            "/api/settings",
+            json={"scheduler_weekly_review": "Monday 07:00"},
+            headers=_auth(),
+        )
+
+    assert response.status_code == 200
+    assert response.json()["restart_required"] is True
+    persisted = context.save_path.read_text(encoding="utf-8")
+    assert 'scheduler_weekly_review = "Monday 07:00"' in persisted
+
+
+# 15. A provider switch persists but does NOT rebuild the live agent's provider.
+def test_post_provider_does_not_rebuild_agent(tmp_path: Path) -> None:
+    agent = _agent()
+    original_provider = agent.provider
+    context = _context(agent, tmp_path)
+
+    with _client(agent, context) as client:
+        response = client.post("/api/settings", json={"provider": "anthropic"}, headers=_auth())
+
+    assert response.status_code == 200
+    # set_provider_persist must not swap the live provider (new client needs a key at startup).
+    assert agent.provider is original_provider
+
+
+# 16. An empty model string is rejected (min_length guard), not persisted.
+def test_post_empty_model_is_rejected(tmp_path: Path) -> None:
+    agent = _agent()
+    context = _context(agent, tmp_path)
+
+    with _client(agent, context) as client:
+        response = client.post("/api/settings", json={"model": ""}, headers=_auth())
+
+    assert response.status_code == 422
