@@ -113,10 +113,10 @@ INDEX_HTML = r"""<!doctype html>
         <option value="allow_all">allow_all</option>
       </select>
     </label>
-    <label>Daily briefing
+    <label>Daily briefing (UTC)
       <input name="scheduler_daily_briefing" type="text" placeholder="06:00" />
     </label>
-    <label>Weekly review
+    <label>Weekly review (UTC)
       <input name="scheduler_weekly_review" type="text" placeholder="Monday 07:00" />
     </label>
     <div class="settings-actions">
