@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## Project
 
-`ARIA` — an open-source coding agent in Python 3.13.
+`ARIA` — an open-source, self-hosted personal manager (tasks, notes, calendar, email) powered by LLMs, in Python 3.13. Started as a fork of the `termcoder` coding agent.
 
 ## Commands
 
@@ -28,8 +28,8 @@ CI (`.github/workflows/ci.yml`) runs `ruff check`, `ruff format --check`, `mypy 
 
 Briefly: layer packages plus cross-cutting root modules.
 
-- **Layer packages:** `providers/` (LLM abstraction), `tools/` (one file per tool behind a Protocol + registry: `read.py`, `write.py`, `edit.py`, `bash.py`, `search.py`, `list_files.py`, `move.py`, `delete.py`, plus `builtins.py` registration, `arguments.py` parsing helpers, `filesystem.py` path/traversal helpers, and `results.py` result helpers), `skills/` (Agent Skills discovery, inline slash activation, and the `activate_skill` tool), `agent/` (orchestration loop, event-log state, prompt assembly), `commands/` (registry + one file per `/`-prefixed directive), `channels/` (user interaction channels behind a Protocol + registry: `terminal.py`, `telegram.py`, plus `base.py` shared slash-command / skill-injection / event-rendering flow).
-- **Cross-cutting at the root:** `models.py` (shared types), `events.py` (typed `AgentEvent` stream), `app.py` (composition root: builds the `AppContext`), `cli.py` (entry point), `config.py`, `instructions.py` (AGENTS.md discovery and loading), `permissions.py` (policy functions; `ask_each`, `allow_readonly`, and `allow_all`), `errors.py`, `logging.py`.
+- **Layer packages:** `providers/` (LLM abstraction), `tools/` (one file per tool behind a Protocol + registry: filesystem/shell tools `read.py`, `write.py`, `edit.py`, `bash.py`, `search.py`, `list_files.py`, `move.py`, `delete.py`; storage tools `tasks.py`, `notes.py`, `events.py`; Google tools `gmail.py`, `google_calendar.py`; plus `builtins.py` registration, `arguments.py` parsing helpers, `filesystem.py` path/traversal helpers, and `results.py` result helpers), `storage/` (SQLite persistence behind a `Store` Protocol: `sqlite.py`, `models.py`), `connectors/` (external API wrappers: `google_auth.py`, `gmail.py`, `gcalendar.py`), `skills/` (Agent Skills discovery, inline slash activation, and the `activate_skill` tool), `agent/` (orchestration loop, event-log state with rolling history compaction, prompt assembly), `commands/` (registry + one file per `/`-prefixed directive), `channels/` (user interaction channels behind a Protocol + registry: `terminal.py`, `telegram.py`, `web.py` + `web_ui.py`, plus `base.py` shared slash-command / skill-injection / event-rendering flow).
+- **Cross-cutting at the root:** `models.py` (shared types), `events.py` (typed `AgentEvent` stream), `app.py` (composition root: builds the `AppContext`), `cli.py` (entry point), `config.py`, `scheduler.py` (APScheduler-backed daily-briefing / weekly-review jobs), `secrets.py` (env-first provider-key storage with a `0600` fallback file), `instructions.py` (AGENTS.md discovery and loading), `permissions.py` (policy functions; `ask_each`, `allow_readonly`, and `allow_all`), `errors.py`, `logging.py`.
 
 Two things the loop produces that everything else consumes: `AgentEvent`s (the streaming output of `agent/loop.py`, consumed by channels as an async iterator) and shared domain types (`Message`, `ToolCall`, `ToolResult`). Keep both stable — they are the contract.
 
@@ -82,12 +82,10 @@ Keep the foundation clean. Do not introduce:
 - Sandboxing or telemetry.
 - A docs site (`mkdocs` / `sphinx`). README suffices.
 
-## Planned additions (ARIA roadmap)
+## Roadmap
 
-These are the next phases of work, in order:
+Shipped: persistence layer (`storage/`, Phase A), Google connectors (`connectors/`, Phase B), scheduled jobs (`scheduler.py`, Phase C), and the web channel (`channels/web.py` + `web_ui.py`, Phase D). Rolling history compaction (`agent/compaction.py`) bounds the context window.
 
-1. **Persistence layer** — SQLite-backed `storage/` module with schemas for `Task`, `Note`, `CalendarEvent`. Expose as agent tools (`create_task`, `list_tasks`, `create_note`, `search_notes`).
-2. **Connectors** — `connectors/gmail.py` and `connectors/google_calendar.py` using OAuth2. Follow the same Protocol + registry pattern as `providers/`.
-3. **Scheduled jobs** — APScheduler integration for daily briefing, weekly review, maintenance. Configurable via `.aria.toml` under `[scheduler]`.
-4. **Web channel** — `channels/web.py` using FastAPI + WebSocket/SSE. Serves a minimal HTML/JS frontend for mobile access.
-5. **Module schema** — document `Tool`, `Channel`, `Connector` Protocols in `CONTRIBUTING.md` with templates in `modules/` for community contributions.
+Remaining:
+
+1. **Module schema** — document `Tool`, `Channel`, `Connector` Protocols in `CONTRIBUTING.md` with templates in `modules/` for community contributions.

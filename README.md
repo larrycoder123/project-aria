@@ -35,8 +35,17 @@ Requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` environment variables (fr
 
 Tools activated automatically when the env vars are set. Call `authenticate_google` once to complete the OAuth flow.
 
+### Web app (Phase D)
+A browser UI served by the same process, reachable from any device on your network.
+
+- **Streaming chat** over Server-Sent Events, with collapsible tool-call cards and inline markdown.
+- **Interactive approve/deny** of tool calls when running in `ask_each` mode.
+- **Settings page** — change provider, model, temperature, permission mode, and scheduler times; changes persist to `.aria.toml`.
+- **API-key management** — save provider keys to a `0600` secrets file from the UI (values are never shown back).
+- **Installable PWA** behind a single bearer token (`ARIA_WEB_TOKEN`), so you can add it to your phone's home screen.
+
 ### Infrastructure
-- **Two channels** — terminal (interactive REPL) and Telegram bot.
+- **Three channels** — terminal (interactive REPL), Telegram bot, and a web app (FastAPI + SSE).
 - **Two LLM providers** — Anthropic and OpenAI-compatible (OpenRouter, local llama.cpp, etc.).
 - **File tools** — read, write, edit, search, list, move, delete files, and run shell commands.
 - **Permission modes** — confirm every action (`ask_each`), auto-allow reads (`allow_readonly`), or fully trusted (`allow_all`).
@@ -122,12 +131,6 @@ scheduler_weekly_review = "Monday 09:00"  # every Monday at 09:00 UTC
 
 ## Roadmap
 
-### Phase D — Web channel
-Browser-based interface for mobile access:
-- `channels/web.py` — FastAPI + WebSocket/SSE for streaming responses
-- Minimal HTML/JS frontend served by the same process
-- Simple token-based auth
-
 ### Phase E — Module schema & community contributions
 Make it easy for anyone to add connectors, channels, or tools:
 - Document the `Tool`, `Channel`, `Connector` Protocols in `CONTRIBUTING.md`
@@ -179,6 +182,17 @@ export TELEGRAM_BOT_TOKEN="..."
 uv run aria
 ```
 
+### Web app
+
+Set `channel = "web"` in `.aria.toml`, choose a secret token, and start ARIA:
+
+```bash
+export ARIA_WEB_TOKEN="<a long random secret>"
+uv run aria
+```
+
+Open http://127.0.0.1:8765, paste the token, and optionally add it to your home screen to install the PWA.
+
 ## Configuration
 
 Configuration cascades: `.aria.toml` (project) overrides `~/.config/aria/config.toml` (user) overrides built-in defaults. API keys and tokens stay in environment variables only — never in config files.
@@ -193,7 +207,7 @@ max_iterations = 25
 ```
 
 `permission_mode`: `ask_each` | `allow_readonly` | `allow_all`  
-`channel`: `terminal` | `telegram`
+`channel`: `terminal` | `telegram` | `web`
 
 ## Development
 
