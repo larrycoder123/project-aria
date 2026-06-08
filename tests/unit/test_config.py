@@ -59,6 +59,15 @@ def test_max_tokens_and_system_prompt_round_trip(tmp_path: Path) -> None:
     assert config.system_prompt == "be terse"
 
 
+def test_history_compaction_settings_round_trip(tmp_path: Path) -> None:
+    user_path = tmp_path / "user.toml"
+    _write(user_path, "history_token_budget = 2000\nkeep_last_turns = 6\n")
+
+    config = load_config(cwd=tmp_path, user_config_path=user_path)
+    assert config.history_token_budget == 2000
+    assert config.keep_last_turns == 6
+
+
 def test_permission_mode_ask_each_parses(tmp_path: Path) -> None:
     user_path = tmp_path / "user.toml"
     _write(user_path, 'permission_mode = "ask_each"\n')

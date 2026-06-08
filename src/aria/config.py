@@ -42,6 +42,8 @@ class Config:
     system_prompt: str | None = None
     permission_mode: PermissionMode = "ask_each"
     max_iterations: int = 25
+    history_token_budget: int = 8000
+    keep_last_turns: int = 4
     channel: ChannelName = "terminal"
     telegram_chat_id: int | None = None
     scheduler_daily_briefing: str | None = None
@@ -102,6 +104,13 @@ def _from_dict(raw: Mapping[str, Any]) -> Config:
         permission_mode=_as_permission_mode(raw.get("permission_mode", defaults.permission_mode)),
         max_iterations=_as_int(
             raw.get("max_iterations", defaults.max_iterations), "max_iterations"
+        ),
+        history_token_budget=_as_int(
+            raw.get("history_token_budget", defaults.history_token_budget),
+            "history_token_budget",
+        ),
+        keep_last_turns=_as_int(
+            raw.get("keep_last_turns", defaults.keep_last_turns), "keep_last_turns"
         ),
         channel=_as_channel(raw.get("channel", defaults.channel)),
         telegram_chat_id=(
