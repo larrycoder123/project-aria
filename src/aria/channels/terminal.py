@@ -7,6 +7,7 @@ from rich.console import Console
 
 from aria.agent.loop import Agent
 from aria.channels.base import BaseChannel
+from aria.commands.context import CommandContext
 from aria.commands.registry import SlashCommands
 from aria.models import PermissionDecision, ToolCall
 from aria.skills import SkillCatalog
@@ -42,6 +43,8 @@ class TerminalChannel(BaseChannel):
         agent: Agent,
         slash_commands: SlashCommands,
         skills: SkillCatalog | None = None,
+        *,
+        command_context: CommandContext | None = None,
     ) -> None:
         """Run until EOF."""
         await self._render_banner(slash_commands)

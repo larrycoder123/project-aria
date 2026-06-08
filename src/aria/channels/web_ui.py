@@ -17,6 +17,10 @@ INDEX_HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0b" />
+<link rel="manifest" href="/manifest.json" />
+<link rel="icon" href="/icon.svg" />
 <title>ARIA</title>
 <style>
   :root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 16%, transparent); }
@@ -55,15 +59,86 @@ INDEX_HTML = r"""<!doctype html>
   .perm button { padding: 0.2rem 0.7rem; }
   .perm .perm-status { opacity: 0.8; }
   .err { color: #c0392b; white-space: pre-wrap; margin: 0.5rem 0; }
-  form { display: flex; gap: 0.5rem; }
-  input[type=text] { flex: 1; padding: 0.5rem; }
+  #chat { display: flex; gap: 0.5rem; }
+  #chat input[type=text] { flex: 1; padding: 0.5rem; }
   button { padding: 0.5rem 1rem; }
   #token { width: 100%; margin-bottom: 0.5rem; padding: 0.4rem; box-sizing: border-box; }
+  .topbar { display: flex; align-items: baseline; gap: 1rem; }
+  .topbar h1 { margin: 0; }
+  button.link {
+    background: none; border: none; color: inherit; cursor: pointer;
+    padding: 0; font-size: 0.95rem; text-decoration: underline;
+  }
+  #settings {
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 0.8rem 1rem; margin: 0.8rem 0;
+  }
+  #settings h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
+  #settings label { display: block; margin: 0.5rem 0; font-size: 0.9rem; }
+  #settings select, #settings input {
+    display: block; margin-top: 0.2rem; padding: 0.35rem;
+    min-width: 14rem; max-width: 100%; box-sizing: border-box;
+  }
+  #settings fieldset {
+    border: 1px solid var(--line); border-radius: 8px;
+    margin: 0.8rem 0 0; padding: 0.3rem 0.9rem 0.7rem;
+  }
+  #settings fieldset legend { font-size: 0.9rem; opacity: 0.85; padding: 0 0.3rem; }
+  .key-status { font-size: 0.85rem; opacity: 0.8; margin: 0.6rem 0; }
+  .settings-actions { display: flex; gap: 0.7rem; align-items: center; margin-top: 0.5rem; }
+  .settings-msg { font-size: 0.9rem; opacity: 0.85; }
 </style>
 </head>
 <body>
-<h1>ARIA</h1>
+<div class="topbar">
+  <h1>ARIA</h1>
+  <button id="settings-toggle" type="button" class="link">Settings</button>
+</div>
 <input id="token" type="password" placeholder="bearer token (ARIA_WEB_TOKEN)" />
+<section id="settings" hidden>
+  <h2>Settings</h2>
+  <form id="settings-form">
+    <label>Provider
+      <select name="provider">
+        <option value="openai">openai</option>
+        <option value="anthropic">anthropic</option>
+      </select>
+    </label>
+    <label>Model <input name="model" type="text" autocomplete="off" /></label>
+    <label>Temperature <input name="temperature" type="number" min="0" max="2" step="0.1" /></label>
+    <label>Permission mode
+      <select name="permission_mode">
+        <option value="ask_each">ask_each</option>
+        <option value="allow_readonly">allow_readonly</option>
+        <option value="allow_all">allow_all</option>
+      </select>
+    </label>
+    <label>Daily briefing
+      <input name="scheduler_daily_briefing" type="text" placeholder="06:00" />
+    </label>
+    <label>Weekly review
+      <input name="scheduler_weekly_review" type="text" placeholder="Monday 07:00" />
+    </label>
+    <div class="settings-actions">
+      <button type="submit">Save</button>
+      <span id="settings-msg" class="settings-msg"></span>
+    </div>
+  </form>
+  <fieldset class="keys">
+    <legend>API keys</legend>
+    <div id="key-status" class="key-status"></div>
+    <label>OpenAI
+      <input id="openai-key" type="password" autocomplete="off" placeholder="keep if blank" />
+    </label>
+    <label>Anthropic
+      <input id="anthropic-key" type="password" autocomplete="off" placeholder="keep if blank" />
+    </label>
+    <div class="settings-actions">
+      <button id="save-keys" type="button">Save keys</button>
+      <span id="keys-msg" class="settings-msg"></span>
+    </div>
+  </fieldset>
+</section>
 <div id="log"></div>
 <form id="chat">
   <input id="text" type="text" placeholder="Message ARIA..." autocomplete="off" />
@@ -292,7 +367,204 @@ document.getElementById('chat').addEventListener('submit', async (e) => {
   }
   endTextRun();
 });
+
+// --- Settings panel ---
+const settingsToggle = document.getElementById('settings-toggle');
+const settingsSection = document.getElementById('settings');
+const settingsForm = document.getElementById('settings-form');
+const settingsMsg = document.getElementById('settings-msg');
+const keyStatusEl = document.getElementById('key-status');
+const SETTING_FIELDS =
+  ['provider', 'model', 'permission_mode', 'scheduler_daily_briefing', 'scheduler_weekly_review'];
+let settingsLoaded = {};  // last server values, so Save sends only what changed
+
+function authHeaders(extra) {
+  return Object.assign({ 'Authorization': 'Bearer ' + tokenInput.value }, extra || {});
+}
+function renderKeyStatus(keys) {
+  keyStatusEl.textContent = 'Source: ' +
+    Object.entries(keys).map(([p, s]) => p + ' (' + s + ')').join(', ');
+}
+function formatValidationError(body) {
+  if (body && Array.isArray(body.detail)) {
+    return body.detail.map((d) => {
+      const field = d.loc && d.loc.length ? d.loc[d.loc.length - 1] : 'value';
+      return field + ': ' + d.msg;
+    }).join('; ');
+  }
+  return 'check your values';
+}
+
+async function loadSettings() {
+  settingsMsg.textContent = 'loading...';
+  try {
+    const res = await fetch('/api/settings', { headers: authHeaders() });
+    if (!res.ok) { settingsMsg.textContent = 'failed to load (' + res.status + ')'; return; }
+    const data = await res.json();
+    settingsLoaded = data;
+    for (const name of SETTING_FIELDS) {
+      const field = settingsForm.elements[name];
+      if (field) field.value = data[name] == null ? '' : data[name];
+    }
+    const temp = settingsForm.elements['temperature'];
+    if (temp) temp.value = data.temperature == null ? '' : data.temperature;
+    renderKeyStatus(data.keys || {});
+    settingsMsg.textContent = '';
+  } catch (err) {
+    console.error('settings load failed', err);
+    settingsMsg.textContent = 'failed to load';
+  }
+}
+
+settingsToggle.addEventListener('click', () => {
+  const opening = settingsSection.hidden;
+  settingsSection.hidden = !opening;
+  if (opening) loadSettings();
+});
+
+settingsForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  // Send only changed fields: unchanged provider/permission/scheduler would
+  // otherwise trigger a spurious "restart required" notice from the server.
+  const payload = {};
+  for (const name of SETTING_FIELDS) {
+    const field = settingsForm.elements[name];
+    if (!field) continue;
+    const value = field.value.trim();
+    const original = settingsLoaded[name] == null ? '' : String(settingsLoaded[name]);
+    if (value !== '' && value !== original) payload[name] = value;
+  }
+  const temp = settingsForm.elements['temperature'];
+  if (temp && temp.value !== '') {
+    const parsed = parseFloat(temp.value);
+    if (!Number.isNaN(parsed) && parsed !== Number(settingsLoaded.temperature)) {
+      payload.temperature = parsed;
+    }
+  }
+  if (Object.keys(payload).length === 0) { settingsMsg.textContent = 'no changes'; return; }
+
+  settingsMsg.textContent = 'saving...';
+  try {
+    const res = await fetch('/api/settings', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 422) {
+      const body = await res.json().catch(() => null);
+      settingsMsg.textContent = 'invalid — ' + formatValidationError(body);
+      return;
+    }
+    if (!res.ok) { settingsMsg.textContent = 'error ' + res.status; return; }
+    const data = await res.json();
+    settingsLoaded = data;
+    renderKeyStatus(data.keys || {});
+    settingsMsg.textContent = data.restart_required ? 'saved — restart ARIA to apply' : 'saved';
+  } catch (err) {
+    console.error('settings save failed', err);
+    settingsMsg.textContent = 'failed to save';
+  }
+});
+
+// --- API keys (stored server-side; never read back) ---
+const saveKeysBtn = document.getElementById('save-keys');
+const keysMsg = document.getElementById('keys-msg');
+const KEY_INPUTS = {
+  openai: document.getElementById('openai-key'),
+  anthropic: document.getElementById('anthropic-key'),
+};
+
+saveKeysBtn.addEventListener('click', async () => {
+  const entries = Object.entries(KEY_INPUTS)
+    .map(([provider, el]) => [provider, el.value.trim()])
+    .filter(([, value]) => value !== '');
+  if (entries.length === 0) { keysMsg.textContent = 'enter a key first'; return; }
+
+  keysMsg.textContent = 'saving...';
+  try {
+    for (const [provider, key] of entries) {
+      const res = await fetch('/api/settings/keys', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ provider, key }),
+      });
+      if (!res.ok) { keysMsg.textContent = provider + ': error ' + res.status; return; }
+    }
+    for (const el of Object.values(KEY_INPUTS)) el.value = '';  // don't keep keys in the DOM
+    keysMsg.textContent = 'saved — restart ARIA to apply';
+    loadSettings();  // refresh env/file/unset status
+  } catch (err) {
+    console.error('keys save failed', err);
+    keysMsg.textContent = 'failed to save';
+  }
+});
+
+// --- PWA: register the service worker (app-shell cache + offline shell) ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) =>
+      console.error('service worker registration failed', err));
+  });
+}
 </script>
 </body>
 </html>
+"""
+
+
+# PWA web app manifest (served at /manifest.json) — makes ARIA installable.
+MANIFEST: dict[str, object] = {
+    "name": "ARIA",
+    "short_name": "ARIA",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#0b0b0b",
+    "theme_color": "#0b0b0b",
+    "icons": [
+        {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    ],
+}
+
+
+# App-shell service worker (served at /sw.js): precache the shell so it loads
+# offline; network-first for /api/* so auth'd/streamed responses are never stale.
+SERVICE_WORKER_JS = r"""const CACHE = 'aria-shell-v2';
+const SHELL = ['/', '/manifest.json', '/icon.svg'];
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+  self.skipWaiting();
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (url.pathname.startsWith('/api/')) {
+    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+    return;
+  }
+  // Network-first for the app shell so code changes appear without a manual cache
+  // bump; refresh the cache on each hit and fall back to it only when offline.
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        return response;
+      })
+      .catch(() => caches.match(event.request)));
+});
+"""
+
+
+# Inline SVG app icon (scalable, so no binary asset ships with the app).
+ICON_SVG = r"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="36" fill="#0b0b0b" />
+  <text x="96" y="134" font-family="system-ui, sans-serif" font-size="120"
+        font-weight="700" fill="#ffffff" text-anchor="middle">A</text>
+</svg>
 """

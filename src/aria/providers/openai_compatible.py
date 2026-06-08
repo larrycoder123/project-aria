@@ -11,6 +11,7 @@ from openai.types.chat import ChatCompletionChunk
 from aria.config import Config
 from aria.events import AgentEvent, TextDelta, ToolCallRequested
 from aria.models import Message, ToolCall, ToolSchema
+from aria.secrets import resolve_provider_key
 
 
 @dataclass
@@ -116,7 +117,7 @@ def _to_api_tool(schema: ToolSchema) -> dict[str, Any]:
 def from_config(config: Config) -> OpenAICompatibleProvider:
     return OpenAICompatibleProvider(
         client=AsyncOpenAI(
-            api_key=os.environ.get("OPENAI_API_KEY"),
+            api_key=resolve_provider_key("openai"),
             base_url=os.environ.get("OPENAI_BASE_URL"),
         ),
         model=config.model,

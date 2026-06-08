@@ -15,7 +15,12 @@ async def _run(ctx: AppContext, channel: Channel) -> None:
     scheduler = Scheduler(ctx.config, ctx.scheduler_agent, channel)
     scheduler.start()
     try:
-        await channel.run(ctx.agent, ctx.slash_commands, ctx.skills)
+        await channel.run(
+            ctx.agent,
+            ctx.slash_commands,
+            ctx.skills,
+            command_context=ctx.command_context,
+        )
     finally:
         scheduler.stop()
 

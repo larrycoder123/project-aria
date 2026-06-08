@@ -10,17 +10,21 @@ import contextlib
 import hmac
 import json
 import logging
+import tomllib
 from collections.abc import AsyncIterator
-from typing import assert_never
+from pathlib import Path
+from typing import Any, assert_never
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import HTMLResponse, StreamingResponse
-from pydantic import BaseModel
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
+from pydantic import BaseModel, Field
 
 from aria.agent.loop import Agent
-from aria.channels.web_ui import INDEX_HTML
+from aria.channels.web_ui import ICON_SVG, INDEX_HTML, MANIFEST, SERVICE_WORKER_JS
+from aria.commands.context import CommandContext
 from aria.commands.registry import SlashCommands
+from aria.config import PermissionMode, ProviderName
 from aria.events import (
     AgentEvent,
     TextDelta,
@@ -30,6 +34,7 @@ from aria.events import (
     TurnComplete,
 )
 from aria.models import PermissionDecision, ToolCall
+from aria.secrets import key_status, save_provider_key
 from aria.skills import SkillCatalog
 
 _DEFAULT_HOST = "127.0.0.1"
@@ -51,13 +56,97 @@ class _PermissionIn(BaseModel):
     decision: PermissionDecision
 
 
+class _SettingsIn(BaseModel):
+    """Request body for POST /api/settings: any subset of the editable settings.
+
+    Unknown providers / permission modes and out-of-range temperatures fail
+    validation here, so FastAPI returns 422 before any persistence happens.
+    """
+
+    provider: ProviderName | None = None
+    model: str | None = Field(default=None, min_length=1)
+    # Same 0.0-2.0 bound the /temperature command enforces.
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
+    permission_mode: PermissionMode | None = None
+    scheduler_daily_briefing: str | None = None
+    scheduler_weekly_review: str | None = None
+
+
+class _KeyIn(BaseModel):
+    """Request body for POST /api/settings/keys: a provider key to store."""
+
+    provider: ProviderName
+    key: str = Field(min_length=1)
+
+
+_KEY_PROVIDERS: tuple[ProviderName, ...] = ("openai", "anthropic")
+
+
+def _provider_key_status(secrets_path: Path | None) -> dict[str, str]:
+    # Source of each provider key (env / file / unset) — never the value itself.
+    return {name: key_status(name, secrets_path=secrets_path) for name in _KEY_PROVIDERS}
+
+
+def _settings_payload(context: CommandContext, secrets_path: Path | None) -> dict[str, Any]:
+    """Effective settings for GET /api/settings — never includes raw key values."""
+    config = context.config
+    return {
+        "provider": config.provider,
+        "model": config.model,
+        "temperature": config.temperature,
+        "permission_mode": config.permission_mode,
+        "max_iterations": config.max_iterations,
+        "scheduler_daily_briefing": config.scheduler_daily_briefing,
+        "scheduler_weekly_review": config.scheduler_weekly_review,
+        "keys": _provider_key_status(secrets_path),
+    }
+
+
+def _apply_settings(context: CommandContext, body: _SettingsIn) -> bool:
+    """Apply a settings update; return whether a restart is required.
+
+    model/temperature apply to the live agent immediately; provider, permission_mode
+    and the scheduler only take effect at startup, so they persist and ask for a
+    restart. Only fields explicitly present in the request are touched.
+    """
+    provided = body.model_fields_set
+    if "model" in provided and body.model is not None:
+        context.set_model(body.model)
+    if "temperature" in provided and body.temperature is not None:
+        context.set_temperature(body.temperature)
+
+    restart_required = False
+    if "provider" in provided and body.provider is not None:
+        context.set_provider_persist(body.provider)
+        restart_required = True
+    if "permission_mode" in provided and body.permission_mode is not None:
+        context.set_permission_mode(body.permission_mode)
+        restart_required = True
+    if "scheduler_daily_briefing" in provided and body.scheduler_daily_briefing is not None:
+        context.set_scheduler_daily_briefing(body.scheduler_daily_briefing)
+        restart_required = True
+    if "scheduler_weekly_review" in provided and body.scheduler_weekly_review is not None:
+        context.set_scheduler_weekly_review(body.scheduler_weekly_review)
+        restart_required = True
+    return restart_required
+
+
 class WebChannel:
     """Serves ARIA over HTTP: a chat UI plus an SSE streaming endpoint."""
 
-    def __init__(self, *, token: str, host: str = _DEFAULT_HOST, port: int = _DEFAULT_PORT) -> None:
+    def __init__(
+        self,
+        *,
+        token: str,
+        host: str = _DEFAULT_HOST,
+        port: int = _DEFAULT_PORT,
+        secrets_path: Path | None = None,
+    ) -> None:
         self._token = token
         self._host = host
         self._port = port
+        # Where provider keys are read/written (None -> aria.secrets default path).
+        self._secrets_path = secrets_path
         self._turn_lock = asyncio.Lock()
         # Set while a turn streams, so confirm_tool can push a permission prompt
         # onto the live SSE stream. Pending decisions are keyed by tool-call id.
@@ -112,8 +201,10 @@ class WebChannel:
         agent: Agent,
         slash_commands: SlashCommands,
         skills: SkillCatalog | None = None,
+        *,
+        command_context: CommandContext | None = None,
     ) -> None:
-        app = self.build_app(agent, slash_commands, skills)
+        app = self.build_app(agent, slash_commands, skills, command_context=command_context)
         server = uvicorn.Server(
             uvicorn.Config(app, host=self._host, port=self._port, log_level="info")
         )
@@ -124,11 +215,15 @@ class WebChannel:
         agent: Agent,
         slash_commands: SlashCommands,
         skills: SkillCatalog | None = None,
+        *,
+        command_context: CommandContext | None = None,
     ) -> FastAPI:
         """Build the FastAPI app without starting a server (driven directly in tests).
 
         `slash_commands` / `skills` are part of the Channel contract; routing them
-        through the web UI is a later phase.
+        through the web UI is a later phase. When `command_context` is provided the
+        `/api/settings` read/update endpoints are mounted (the live app always passes
+        it through `run`; tests omit it to exercise the chat endpoints alone).
         """
         app = FastAPI()
 
@@ -141,6 +236,20 @@ class WebChannel:
         async def index() -> str:
             return INDEX_HTML
 
+        # Public app-shell assets (no auth): the PWA manifest, service worker and
+        # icon. The sensitive endpoints stay behind the bearer token.
+        @app.get("/manifest.json")
+        async def manifest() -> JSONResponse:
+            return JSONResponse(MANIFEST, media_type="application/manifest+json")
+
+        @app.get("/sw.js")
+        async def service_worker() -> Response:
+            return Response(content=SERVICE_WORKER_JS, media_type="text/javascript")
+
+        @app.get("/icon.svg")
+        async def icon() -> Response:
+            return Response(content=ICON_SVG, media_type="image/svg+xml")
+
         @app.post("/api/message", dependencies=[Depends(require_token)])
         async def post_message(message: _MessageIn) -> StreamingResponse:
             return StreamingResponse(
@@ -152,6 +261,42 @@ class WebChannel:
         async def post_permission(decision: _PermissionIn) -> dict[str, str]:
             self.resolve_permission(decision.id, decision.decision)
             return {"status": "ok"}
+
+        # Storing a provider key needs only the secrets path (on self), not the
+        # command context, so this endpoint is always mounted.
+        @app.post("/api/settings/keys", dependencies=[Depends(require_token)])
+        async def post_key(body: _KeyIn) -> dict[str, str]:
+            try:
+                save_provider_key(body.provider, body.key, secrets_path=self._secrets_path)
+            except OSError as exc:
+                _logger.exception("failed to write %s key to the secrets file", body.provider)
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"could not save key: {exc.strerror or exc} (data dir writable?)",
+                ) from exc
+            return {"status": "ok", "provider": body.provider, "source": "file"}
+
+        if command_context is not None:
+            settings_ctx = command_context
+
+            @app.get("/api/settings", dependencies=[Depends(require_token)])
+            async def get_settings() -> dict[str, Any]:
+                return _settings_payload(settings_ctx, self._secrets_path)
+
+            @app.post("/api/settings", dependencies=[Depends(require_token)])
+            async def post_settings(body: _SettingsIn) -> dict[str, Any]:
+                try:
+                    restart_required = _apply_settings(settings_ctx, body)
+                except (OSError, tomllib.TOMLDecodeError) as exc:
+                    _logger.exception("failed to persist settings update")
+                    raise HTTPException(
+                        status_code=500,
+                        detail=f"could not save settings: {exc} (.aria.toml valid + writable?)",
+                    ) from exc
+                return {
+                    **_settings_payload(settings_ctx, self._secrets_path),
+                    "restart_required": restart_required,
+                }
 
         return app
 

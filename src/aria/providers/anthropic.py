@@ -1,7 +1,6 @@
 """Anthropic Messages API provider."""
 
 import json
-import os
 from collections.abc import AsyncIterable, AsyncIterator, Sequence
 from dataclasses import dataclass
 from typing import Any, assert_never
@@ -12,6 +11,7 @@ from anthropic.types import RawMessageStreamEvent
 from aria.config import Config
 from aria.events import AgentEvent, TextDelta, ToolCallRequested
 from aria.models import Message, ToolCall, ToolSchema
+from aria.secrets import resolve_provider_key
 
 # Anthropic requires max_tokens on every request.
 _DEFAULT_MAX_TOKENS = 4096
@@ -147,7 +147,7 @@ def _to_api_tool(schema: ToolSchema) -> dict[str, Any]:
 
 def from_config(config: Config) -> AnthropicProvider:
     return AnthropicProvider(
-        client=AsyncAnthropic(api_key=os.environ.get("ANTHROPIC_API_KEY")),
+        client=AsyncAnthropic(api_key=resolve_provider_key("anthropic")),
         model=config.model,
         temperature=config.temperature,
         max_tokens=config.max_tokens,

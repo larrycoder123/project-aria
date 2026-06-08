@@ -13,8 +13,13 @@ wheels/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+.coverage
 
 .DS_Store
 .agents
 CLAUDE_CONTEXT.md
 .aria.toml
+
+# Local provider-key secrets (default path is the user data dir; this also guards
+# against a repo-local secrets path). Never commit API keys.
+secrets.json

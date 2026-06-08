@@ -14,7 +14,7 @@ from aria.commands.model import model_command
 from aria.commands.provider import provider_command
 from aria.commands.registry import SlashCommands
 from aria.commands.temperature import temperature_command
-from aria.config import Config, default_user_config_path
+from aria.config import Config
 from aria.connectors.gcalendar import GCalendarConnector
 from aria.connectors.gmail import GmailConnector
 from aria.connectors.google_auth import GoogleAuthManager
@@ -37,6 +37,7 @@ class AppContext:
     scheduler_agent: Agent
     config: Config
     slash_commands: SlashCommands
+    command_context: CommandContext
     skills: SkillCatalog
 
 
@@ -83,10 +84,13 @@ def build(
         system_prompt=system_prompt,
         max_iterations=config.max_iterations,
     )
+    # Persist live setting changes (slash commands + the web settings page) to the
+    # project-level .aria.toml: it is highest precedence on reload, so a change written
+    # to the user config would be silently overridden by an existing project .aria.toml.
     command_context = CommandContext(
         agent=agent,
         config=config,
-        save_path=default_user_config_path(),
+        save_path=(cwd or Path.cwd()) / ".aria.toml",
     )
     slash_commands = SlashCommands.from_iterable(
         [
@@ -100,6 +104,7 @@ def build(
         scheduler_agent=scheduler_agent,
         config=config,
         slash_commands=slash_commands,
+        command_context=command_context,
         skills=skills,
     )
 
