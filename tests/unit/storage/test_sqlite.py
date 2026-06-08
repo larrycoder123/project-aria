@@ -1,5 +1,6 @@
 """Tests for SQLiteStore — real SQLite I/O on tmp_path."""
 
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -143,6 +144,86 @@ async def test_delete_note(store: SQLiteStore) -> None:
 
 async def test_delete_missing_note_returns_false(store: SQLiteStore) -> None:
     assert await store.delete_note(999) is False
+
+
+async def test_search_notes_ranks_by_relevance(store: SQLiteStore) -> None:
+    await store.create_note(title="Shopping list", content="Eggs, milk", tags="")
+    await store.create_note(title="Project ideas", content="Build a rocket", tags="ideas")
+    results = await store.search_notes(query="rocket", limit=20)
+    assert len(results) == 1
+    assert results[0].title == "Project ideas"
+
+
+async def test_search_notes_prefix_matches(store: SQLiteStore) -> None:
+    await store.create_note(title="Dentist", content="Teeth cleaning appointment", tags="")
+    results = await store.search_notes(query="appoint", limit=20)
+    assert len(results) == 1
+    assert results[0].title == "Dentist"
+
+
+async def test_search_notes_reflects_updates_and_deletes(store: SQLiteStore) -> None:
+    note = await store.create_note(title="Draft", content="placeholder text", tags="")
+    assert await store.search_notes(query="placeholder", limit=20)
+    await store.update_note(note.id, title=None, content="rocket science", tags=None)
+    assert not await store.search_notes(query="placeholder", limit=20)
+    assert await store.search_notes(query="rocket", limit=20)
+    await store.delete_note(note.id)
+    assert not await store.search_notes(query="rocket", limit=20)
+
+
+async def test_search_notes_empty_query_returns_nothing(store: SQLiteStore) -> None:
+    await store.create_note(title="Anything", content="content", tags="")
+    assert await store.search_notes(query="   ", limit=20) == []
+
+
+async def test_search_notes_backfills_preexisting_notes(tmp_path: Path) -> None:
+    db_path = tmp_path / "backfill.db"
+    store = SQLiteStore(db_path)
+    await store.create_note(title="Legacy", content="rocket science", tags="")
+    # Simulate a DB written before the FTS index existed: drop it and its triggers,
+    # then reopen so _init_note_search recreates and rebuilds the index.
+    with sqlite3.connect(db_path) as conn:
+        conn.executescript(
+            "DROP TRIGGER IF EXISTS notes_fts_insert;"
+            "DROP TRIGGER IF EXISTS notes_fts_update;"
+            "DROP TRIGGER IF EXISTS notes_fts_delete;"
+            "DROP TABLE IF EXISTS notes_fts;"
+        )
+    reopened = SQLiteStore(db_path)
+    results = await reopened.search_notes(query="rocket", limit=20)
+    assert len(results) == 1
+    assert results[0].title == "Legacy"
+
+
+async def test_search_notes_reindexes_when_triggers_drift(tmp_path: Path) -> None:
+    db_path = tmp_path / "drift.db"
+    SQLiteStore(db_path)
+    # Drop a sync trigger, then write a note directly so it bypasses the index.
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("DROP TRIGGER IF EXISTS notes_fts_insert")
+        conn.execute(
+            "INSERT INTO notes (title, content, tags, created_at, updated_at) "
+            "VALUES ('Orphan', 'rocket science', '', '2026-01-01', '2026-01-01')"
+        )
+    # Reopening rebuilds the index from the notes table, so the orphan is found.
+    reopened = SQLiteStore(db_path)
+    results = await reopened.search_notes(query="rocket", limit=20)
+    assert any(note.title == "Orphan" for note in results)
+
+
+async def test_search_notes_ranks_more_term_matches_higher(store: SQLiteStore) -> None:
+    await store.create_note(title="One term", content="just a rocket", tags="")
+    await store.create_note(title="Two terms", content="a rocket and a museum", tags="")
+    results = await store.search_notes(query="rocket museum", limit=20)
+    assert results[0].title == "Two terms"
+
+
+async def test_search_notes_falls_back_to_substring_without_fts5(store: SQLiteStore) -> None:
+    await store.create_note(title="Project", content="Build a rocket", tags="")
+    store._search_available = False  # simulate a SQLite build without FTS5
+    results = await store.search_notes(query="rocket", limit=20)
+    assert len(results) == 1
+    assert results[0].title == "Project"
 
 
 # --- Calendar events ---

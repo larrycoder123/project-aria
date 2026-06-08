@@ -1,5 +1,6 @@
 """SQLite-backed Store implementation."""
 
+import logging
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
@@ -7,6 +8,8 @@ from pathlib import Path
 import aiosqlite
 
 from aria.storage.models import CalendarEvent, Note, Task
+
+_logger = logging.getLogger(__name__)
 
 
 def _now() -> str:
@@ -21,15 +24,31 @@ _TASK_ORDER = (
 )
 
 
+def _to_fts_query(text: str) -> str:
+    """Build a safe FTS5 MATCH expression from free text.
+
+    Each whitespace-separated token is quoted so punctuation can't break the
+    query syntax and given a prefix wildcard so partial words match; tokens are
+    OR-ed so any term can hit, while bm25 ranks notes matching more terms higher.
+    Returns "" when the text has no usable tokens.
+    """
+    tokens: list[str] = []
+    for raw in text.split():
+        cleaned = raw.replace('"', "")
+        if cleaned:
+            tokens.append(f'"{cleaned}"*')
+    return " OR ".join(tokens)
+
+
 class SQLiteStore:
     """Persists tasks, notes, and calendar events in a local SQLite database."""
 
     def __init__(self, db_path: Path) -> None:
         self._db_path = db_path
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._init_schema()
+        self._search_available = self._init_schema()
 
-    def _init_schema(self) -> None:
+    def _init_schema(self) -> bool:
         with sqlite3.connect(self._db_path) as conn:
             conn.executescript("""
                 CREATE TABLE IF NOT EXISTS tasks (
@@ -61,6 +80,48 @@ class SQLiteStore:
                     updated_at  TEXT NOT NULL
                 );
             """)
+            return self._init_note_search(conn)
+
+    def _init_note_search(self, conn: sqlite3.Connection) -> bool:
+        """Mirror notes into an FTS5 index kept in sync by triggers.
+
+        Uses an external-content FTS5 table (content='notes'), so note text is
+        not duplicated; the triggers forward every insert, update, and delete.
+        The index is rebuilt from the notes table on every startup, which is
+        cheap at personal scale and keeps it correct even if it ever drifts (for
+        example if a trigger were dropped by hand or by a future migration).
+
+        Returns False when this SQLite build lacks the FTS5 module, so the store
+        falls back to substring search instead of aborting the whole app.
+        """
+        try:
+            conn.executescript("""
+                CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(
+                    title, content, tags, content='notes', content_rowid='id'
+                );
+                CREATE TRIGGER IF NOT EXISTS notes_fts_insert AFTER INSERT ON notes BEGIN
+                    INSERT INTO notes_fts(rowid, title, content, tags)
+                    VALUES (new.id, new.title, new.content, new.tags);
+                END;
+                CREATE TRIGGER IF NOT EXISTS notes_fts_delete AFTER DELETE ON notes BEGIN
+                    INSERT INTO notes_fts(notes_fts, rowid, title, content, tags)
+                    VALUES ('delete', old.id, old.title, old.content, old.tags);
+                END;
+                CREATE TRIGGER IF NOT EXISTS notes_fts_update AFTER UPDATE ON notes BEGIN
+                    INSERT INTO notes_fts(notes_fts, rowid, title, content, tags)
+                    VALUES ('delete', old.id, old.title, old.content, old.tags);
+                    INSERT INTO notes_fts(rowid, title, content, tags)
+                    VALUES (new.id, new.title, new.content, new.tags);
+                END;
+                INSERT INTO notes_fts(notes_fts) VALUES ('rebuild');
+            """)
+        except sqlite3.OperationalError as exc:
+            _logger.warning(
+                "SQLite FTS5 unavailable (%s); search_notes will fall back to substring matching",
+                exc,
+            )
+            return False
+        return True
 
     # --- Tasks ---
 
@@ -208,6 +269,43 @@ class SQLiteStore:
             cursor = await db.execute("DELETE FROM notes WHERE id = ?", (id,))
             await db.commit()
             return cursor.rowcount > 0
+
+    async def search_notes(self, *, query: str, limit: int = 20) -> list[Note]:
+        """Search notes, best matches first.
+
+        Uses FTS5 bm25 ranking when available; on a SQLite build without FTS5 it
+        falls back to substring matching so search still works, just unranked.
+        """
+        if not self._search_available:
+            return await self._keyword_search_notes(query, limit)
+        match = _to_fts_query(query)
+        if not match:
+            return []
+        async with aiosqlite.connect(self._db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(
+                "SELECT notes.* FROM notes "
+                "JOIN notes_fts ON notes_fts.rowid = notes.id "
+                "WHERE notes_fts MATCH ? ORDER BY bm25(notes_fts) LIMIT ?",
+                (match, limit),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [_row_to_note(row) for row in rows]
+
+    async def _keyword_search_notes(self, query: str, limit: int) -> list[Note]:
+        """Substring fallback for search_notes when FTS5 is unavailable."""
+        if not query.strip():
+            return []
+        pattern = f"%{query}%"
+        async with aiosqlite.connect(self._db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(
+                "SELECT * FROM notes WHERE title LIKE ? OR content LIKE ? OR tags LIKE ? "
+                "ORDER BY updated_at DESC LIMIT ?",
+                (pattern, pattern, pattern, limit),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [_row_to_note(row) for row in rows]
 
     # --- Calendar events ---
 

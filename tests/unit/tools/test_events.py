@@ -92,6 +92,9 @@ class FakeStore:
     async def delete_note(self, id: int) -> bool:
         raise NotImplementedError
 
+    async def search_notes(self, *, query: str, limit: int) -> list[Note]:
+        raise NotImplementedError
+
 
 def _call(tool: str, args: dict[str, object]) -> ToolCall:
     return ToolCall(id="e1", name=tool, arguments=json.dumps(args))
