@@ -7,7 +7,7 @@ from pathlib import Path
 
 import aiosqlite
 
-from aria.storage.models import CalendarEvent, Note, Task
+from aria.storage.models import CalendarEvent, MemoryBlock, Note, Task
 
 _logger = logging.getLogger(__name__)
 
@@ -77,6 +77,11 @@ class SQLiteStore:
                     end_time    TEXT,
                     location    TEXT,
                     created_at  TEXT NOT NULL,
+                    updated_at  TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS memory_blocks (
+                    label       TEXT PRIMARY KEY,
+                    content     TEXT NOT NULL,
                     updated_at  TEXT NOT NULL
                 );
             """)
@@ -366,6 +371,33 @@ class SQLiteStore:
             await db.commit()
             return cursor.rowcount > 0
 
+    # --- Memory blocks ---
+
+    async def list_memory_blocks(self) -> list[MemoryBlock]:
+        async with aiosqlite.connect(self._db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute("SELECT * FROM memory_blocks ORDER BY label ASC") as cursor:
+                rows = await cursor.fetchall()
+        return [_row_to_memory_block(row) for row in rows]
+
+    async def set_memory_block(self, label: str, *, content: str) -> MemoryBlock:
+        now = _now()
+        async with aiosqlite.connect(self._db_path) as db:
+            await db.execute(
+                "INSERT INTO memory_blocks (label, content, updated_at) VALUES (?, ?, ?) "
+                "ON CONFLICT(label) DO UPDATE SET content = excluded.content, "
+                "updated_at = excluded.updated_at",
+                (label, content, now),
+            )
+            await db.commit()
+        return MemoryBlock(label=label, content=content, updated_at=now)
+
+    async def delete_memory_block(self, label: str) -> bool:
+        async with aiosqlite.connect(self._db_path) as db:
+            cursor = await db.execute("DELETE FROM memory_blocks WHERE label = ?", (label,))
+            await db.commit()
+            return cursor.rowcount > 0
+
 
 def _row_to_task(row: aiosqlite.Row) -> Task:
     return Task(
@@ -400,5 +432,13 @@ def _row_to_event(row: aiosqlite.Row) -> CalendarEvent:
         end_time=row["end_time"],
         location=row["location"],
         created_at=row["created_at"],
+        updated_at=row["updated_at"],
+    )
+
+
+def _row_to_memory_block(row: aiosqlite.Row) -> MemoryBlock:
+    return MemoryBlock(
+        label=row["label"],
+        content=row["content"],
         updated_at=row["updated_at"],
     )

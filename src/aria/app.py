@@ -26,6 +26,7 @@ from aria.skills import SkillCatalog, discover_skills
 from aria.skills.tool import ActivateSkill
 from aria.storage.sqlite import SQLiteStore
 from aria.tools.builtins import builtin_tools, gcalendar_tools, gmail_tools, storage_tools
+from aria.tools.memory import render_memory_blocks
 from aria.tools.registry import Registry
 
 
@@ -51,6 +52,10 @@ def build(
     skills = discover_skills(cwd)
     db_path = Path(platformdirs.user_data_dir("aria")) / "aria.db"
     store = SQLiteStore(db_path)
+
+    async def load_memory() -> str:
+        return render_memory_blocks(await store.list_memory_blocks())
+
     tools = list(builtin_tools()) + list(storage_tools(store))
 
     client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
@@ -78,6 +83,7 @@ def build(
         max_iterations=config.max_iterations,
         history_token_budget=config.history_token_budget,
         keep_last_turns=config.keep_last_turns,
+        memory_loader=load_memory,
     )
     # Scheduled jobs run unattended, with no human to approve actions. Confine
     # them to read-only tools (denying everything else) so a prompt-injected or
@@ -95,6 +101,7 @@ def build(
         max_iterations=config.max_iterations,
         history_token_budget=config.history_token_budget,
         keep_last_turns=config.keep_last_turns,
+        memory_loader=load_memory,
     )
     # Persist live setting changes (slash commands + the web settings page) to the
     # project-level .aria.toml: it is highest precedence on reload, so a change written

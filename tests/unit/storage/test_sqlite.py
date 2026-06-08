@@ -284,3 +284,32 @@ async def test_schema_persists_across_instances(tmp_path: Path) -> None:
     tasks = await s2.list_tasks(status=None, priority=None)
     assert len(tasks) == 1
     assert tasks[0].title == "Persistent"
+
+
+# --- Memory blocks ---
+
+
+async def test_set_and_list_memory_block(store: SQLiteStore) -> None:
+    block = await store.set_memory_block("profile", content="Michi likes Python")
+    assert block.label == "profile"
+    blocks = await store.list_memory_blocks()
+    assert len(blocks) == 1
+    assert blocks[0].content == "Michi likes Python"
+
+
+async def test_set_memory_block_upserts_on_label(store: SQLiteStore) -> None:
+    await store.set_memory_block("profile", content="old")
+    await store.set_memory_block("profile", content="new")
+    blocks = await store.list_memory_blocks()
+    assert len(blocks) == 1
+    assert blocks[0].content == "new"
+
+
+async def test_delete_memory_block(store: SQLiteStore) -> None:
+    await store.set_memory_block("temp", content="x")
+    assert await store.delete_memory_block("temp") is True
+    assert await store.list_memory_blocks() == []
+
+
+async def test_delete_missing_memory_block_returns_false(store: SQLiteStore) -> None:
+    assert await store.delete_memory_block("ghost") is False

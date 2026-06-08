@@ -109,7 +109,7 @@ events.py            — AgentEvent stream types (TextDelta, ToolCallRequested, 
 ### Phase A — SQLite persistence
 - `storage/` module with `SQLiteStore` backed by aiosqlite
 - DB location: `%LOCALAPPDATA%\aria\aria\aria.db` (Windows) / `~/.local/share/aria/aria.db` (Linux)
-- 11 agent tools: tasks (4), notes (4), local calendar events (3)
+- 14 agent tools: tasks (4), notes (5, incl. ranked `search_notes`), local calendar events (3), memory blocks (2)
 
 ### Phase B — Google connectors
 - `connectors/` module with `GoogleAuthManager` (OAuth2 browser flow, token stored in `tokens/google.json`)
@@ -134,6 +134,10 @@ events.py            — AgentEvent stream types (TextDelta, ToolCallRequested, 
 - Settings page (`GET`/`POST /api/settings`): live model/temperature, persist provider/permission_mode/scheduler to `.aria.toml` with a restart notice
 - API-key management (`aria.secrets`): env-first then a `0600` `secrets.json`, masked in the UI, values never returned
 - Installable PWA (manifest + service worker); single bearer token via `ARIA_WEB_TOKEN`, default port 8765
+
+### Persistent memory blocks
+- `memory_blocks` table in `aria.db`; `set_memory` / `delete_memory` tools let the agent curate short labelled facts about the user
+- Injected into the system prompt every turn via an opt-in `memory_loader` on `Agent`, shared between the chat agent and the read-only scheduler agent, so they persist across sessions and jobs
 
 ---
 

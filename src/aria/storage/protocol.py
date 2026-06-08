@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from aria.storage.models import CalendarEvent, Note, Task
+from aria.storage.models import CalendarEvent, MemoryBlock, Note, Task
 
 
 class Store(Protocol):
@@ -55,3 +55,10 @@ class Store(Protocol):
     ) -> list[CalendarEvent]: ...
 
     async def delete_event(self, id: int) -> bool: ...
+
+    # --- Memory blocks ---
+    async def list_memory_blocks(self) -> list[MemoryBlock]: ...
+
+    async def set_memory_block(self, label: str, *, content: str) -> MemoryBlock: ...
+
+    async def delete_memory_block(self, label: str) -> bool: ...
