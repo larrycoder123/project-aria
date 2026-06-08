@@ -7,6 +7,7 @@ awaits the permission callable before dispatching a tool.
 """
 
 import asyncio
+import logging
 from collections.abc import AsyncIterator, Sequence
 
 import pytest
@@ -377,3 +378,102 @@ async def test_provider_error_mid_stream_rolls_back_partial_state() -> None:
             pass
 
     assert agent.state.messages == ()
+
+
+def _conversation() -> list[Message]:
+    return [
+        Message(role="user", content="turn1"),
+        Message(role="assistant", content="resp1"),
+        Message(role="user", content="turn2"),
+        Message(role="assistant", content="resp2"),
+        Message(role="user", content="turn3"),
+        Message(role="assistant", content="resp3"),
+    ]
+
+
+async def test_compaction_summarizes_old_turns_when_over_budget() -> None:
+    agent = Agent(
+        provider=FakeProvider(
+            scripts=[
+                [TextDelta(text="condensed history")],  # the summarization call
+                [TextDelta(text="ok")],  # the actual turn
+            ]
+        ),
+        registry=Registry(),
+        check_permission=FakePermission(),
+        history_token_budget=0,  # force over budget so compaction always triggers
+        keep_last_turns=2,
+    )
+    for message in _conversation():
+        agent.state.append(message)
+
+    events = [e async for e in agent.run_turn("turn4")]
+
+    # turn1 was folded into the summary; the last two turns stay verbatim.
+    assert agent.state.summary == "condensed history"
+    contents = [m.content for m in agent.state.messages]
+    assert "turn1" not in contents
+    assert "turn2" in contents
+    # First provider call was the summarization (no tools), carrying the dropped turn.
+    summary_messages, summary_tools = agent.provider.received_calls[0]
+    assert summary_tools == ()
+    assert "turn1" in summary_messages[0].content
+    # The turn call's system message now carries the summary.
+    turn_messages, _ = agent.provider.received_calls[1]
+    assert "condensed history" in turn_messages[0].content
+    assert TurnComplete() in events
+
+
+async def test_no_compaction_when_under_budget() -> None:
+    agent = Agent(
+        provider=FakeProvider(scripts=[[TextDelta(text="ok")]]),
+        registry=Registry(),
+        check_permission=FakePermission(),
+    )
+    agent.state.append(Message(role="user", content="earlier"))
+    agent.state.append(Message(role="assistant", content="reply"))
+
+    [_ async for _ in agent.run_turn("now")]
+
+    assert agent.state.summary == ""
+    # Exactly one provider call (the turn); no summarization happened.
+    assert len(agent.provider.received_calls) == 1
+
+
+async def test_compaction_failure_is_graceful(caplog: pytest.LogCaptureFixture) -> None:
+    """If the summarizer call fails, the turn proceeds uncompacted and nothing is lost."""
+
+    class _SummaryFailsProvider:
+        model = "boom"
+        temperature = 0.7
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def stream(
+            self,
+            messages: Sequence[Message],
+            tools: Sequence[ToolSchema],
+        ) -> AsyncIterator[AgentEvent]:
+            self.calls += 1
+            if self.calls == 1:  # the summarization call
+                raise RuntimeError("summarizer down")
+            yield TextDelta(text="ok")
+
+    agent = Agent(
+        provider=_SummaryFailsProvider(),
+        registry=Registry(),
+        check_permission=FakePermission(),
+        history_token_budget=0,
+        keep_last_turns=2,
+    )
+    for message in _conversation():
+        agent.state.append(message)
+
+    with caplog.at_level(logging.WARNING):
+        events = [e async for e in agent.run_turn("turn4")]
+
+    assert agent.state.summary == ""  # compaction was skipped
+    assert "turn1" in [m.content for m in agent.state.messages]  # nothing dropped
+    assert any("compaction failed" in r.getMessage().lower() for r in caplog.records)
+    assert TurnComplete() in events
