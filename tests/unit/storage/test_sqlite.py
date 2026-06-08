@@ -195,6 +195,37 @@ async def test_search_notes_backfills_preexisting_notes(tmp_path: Path) -> None:
     assert results[0].title == "Legacy"
 
 
+async def test_search_notes_reindexes_when_triggers_drift(tmp_path: Path) -> None:
+    db_path = tmp_path / "drift.db"
+    SQLiteStore(db_path)
+    # Drop a sync trigger, then write a note directly so it bypasses the index.
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("DROP TRIGGER IF EXISTS notes_fts_insert")
+        conn.execute(
+            "INSERT INTO notes (title, content, tags, created_at, updated_at) "
+            "VALUES ('Orphan', 'rocket science', '', '2026-01-01', '2026-01-01')"
+        )
+    # Reopening rebuilds the index from the notes table, so the orphan is found.
+    reopened = SQLiteStore(db_path)
+    results = await reopened.search_notes(query="rocket", limit=20)
+    assert any(note.title == "Orphan" for note in results)
+
+
+async def test_search_notes_ranks_more_term_matches_higher(store: SQLiteStore) -> None:
+    await store.create_note(title="One term", content="just a rocket", tags="")
+    await store.create_note(title="Two terms", content="a rocket and a museum", tags="")
+    results = await store.search_notes(query="rocket museum", limit=20)
+    assert results[0].title == "Two terms"
+
+
+async def test_search_notes_falls_back_to_substring_without_fts5(store: SQLiteStore) -> None:
+    await store.create_note(title="Project", content="Build a rocket", tags="")
+    store._search_available = False  # simulate a SQLite build without FTS5
+    results = await store.search_notes(query="rocket", limit=20)
+    assert len(results) == 1
+    assert results[0].title == "Project"
+
+
 # --- Calendar events ---
 
 
