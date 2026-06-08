@@ -37,6 +37,8 @@ class Store(Protocol):
 
     async def delete_note(self, id: int) -> bool: ...
 
+    async def search_notes(self, *, query: str, limit: int) -> list[Note]: ...
+
     # --- Calendar events ---
     async def create_event(
         self,

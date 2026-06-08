@@ -94,6 +94,52 @@ class ListNotes:
         return tool_ok(call, "\n".join(lines))
 
 
+class SearchNotes:
+    permission: ToolPermission = "readonly"
+    schema: ToolSchema = ToolSchema(
+        name="search_notes",
+        description=(
+            "Search notes by relevance, best matches first. Prefer this over "
+            "list_notes for recalling notes by keyword from a large collection."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Keywords to match across note titles, content, and tags.",
+                },
+                "limit": {
+                    "type": "integer",
+                    "description": "Maximum number of results to return (default 20).",
+                },
+            },
+            "required": ["query"],
+        },
+    )
+
+    def __init__(self, store: Store) -> None:
+        self._store = store
+
+    async def run(self, call: ToolCall) -> ToolResult:
+        try:
+            args = ToolArgs.from_call(call)
+            query = args.required_string("query")
+            limit = args.optional_int("limit", minimum=1) or 20
+        except ArgumentError as exc:
+            return invalid_arguments(call, exc)
+        try:
+            notes = await self._store.search_notes(query=query, limit=limit)
+        except Exception as exc:
+            return tool_error(call, f"search_notes failed: {exc}")
+        if not notes:
+            return tool_ok(call, f"No notes matched '{query}'.")
+        lines = [f"{len(notes)} note(s) matching '{query}':"] + [
+            _format_note_summary(n) for n in notes
+        ]
+        return tool_ok(call, "\n".join(lines))
+
+
 class UpdateNote:
     permission: ToolPermission = "write"
     schema: ToolSchema = ToolSchema(

@@ -21,6 +21,22 @@ _TASK_ORDER = (
 )
 
 
+def _to_fts_query(text: str) -> str:
+    """Build a safe FTS5 MATCH expression from free text.
+
+    Each whitespace-separated token is quoted so punctuation can't break the
+    query syntax and given a prefix wildcard so partial words match; tokens are
+    OR-ed so any term can hit, while bm25 ranks notes matching more terms higher.
+    Returns "" when the text has no usable tokens.
+    """
+    tokens: list[str] = []
+    for raw in text.split():
+        cleaned = raw.replace('"', "")
+        if cleaned:
+            tokens.append(f'"{cleaned}"*')
+    return " OR ".join(tokens)
+
+
 class SQLiteStore:
     """Persists tasks, notes, and calendar events in a local SQLite database."""
 
@@ -61,6 +77,40 @@ class SQLiteStore:
                     updated_at  TEXT NOT NULL
                 );
             """)
+            self._init_note_search(conn)
+
+    def _init_note_search(self, conn: sqlite3.Connection) -> None:
+        """Mirror notes into an FTS5 index kept in sync by triggers.
+
+        Uses an external-content FTS5 table (content='notes'), so note text is
+        not duplicated; the triggers forward every insert, update, and delete.
+        Notes written before the index existed are backfilled once, the first
+        time it is created.
+        """
+        existed = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'notes_fts'"
+        ).fetchone()
+        conn.executescript("""
+            CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(
+                title, content, tags, content='notes', content_rowid='id'
+            );
+            CREATE TRIGGER IF NOT EXISTS notes_fts_insert AFTER INSERT ON notes BEGIN
+                INSERT INTO notes_fts(rowid, title, content, tags)
+                VALUES (new.id, new.title, new.content, new.tags);
+            END;
+            CREATE TRIGGER IF NOT EXISTS notes_fts_delete AFTER DELETE ON notes BEGIN
+                INSERT INTO notes_fts(notes_fts, rowid, title, content, tags)
+                VALUES ('delete', old.id, old.title, old.content, old.tags);
+            END;
+            CREATE TRIGGER IF NOT EXISTS notes_fts_update AFTER UPDATE ON notes BEGIN
+                INSERT INTO notes_fts(notes_fts, rowid, title, content, tags)
+                VALUES ('delete', old.id, old.title, old.content, old.tags);
+                INSERT INTO notes_fts(rowid, title, content, tags)
+                VALUES (new.id, new.title, new.content, new.tags);
+            END;
+        """)
+        if existed is None:
+            conn.execute("INSERT INTO notes_fts(notes_fts) VALUES ('rebuild')")
 
     # --- Tasks ---
 
@@ -208,6 +258,22 @@ class SQLiteStore:
             cursor = await db.execute("DELETE FROM notes WHERE id = ?", (id,))
             await db.commit()
             return cursor.rowcount > 0
+
+    async def search_notes(self, *, query: str, limit: int = 20) -> list[Note]:
+        """Full-text search notes, best matches first via FTS5 bm25 ranking."""
+        match = _to_fts_query(query)
+        if not match:
+            return []
+        async with aiosqlite.connect(self._db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(
+                "SELECT notes.* FROM notes "
+                "JOIN notes_fts ON notes_fts.rowid = notes.id "
+                "WHERE notes_fts MATCH ? ORDER BY bm25(notes_fts) LIMIT ?",
+                (match, limit),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [_row_to_note(row) for row in rows]
 
     # --- Calendar events ---
 

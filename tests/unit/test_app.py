@@ -69,6 +69,7 @@ def test_default_tools_are_registered(tmp_path: Path, monkeypatch: pytest.Monkey
         "delete_task",
         "create_note",
         "list_notes",
+        "search_notes",
         "update_note",
         "delete_note",
         "create_event",

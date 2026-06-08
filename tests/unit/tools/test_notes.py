@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 from aria.models import ToolCall
 from aria.storage.models import CalendarEvent, Note, Task
-from aria.tools.notes import CreateNote, DeleteNote, ListNotes, UpdateNote
+from aria.tools.notes import CreateNote, DeleteNote, ListNotes, SearchNotes, UpdateNote
 
 
 def _now() -> str:
@@ -61,6 +61,15 @@ class FakeStore:
 
     async def delete_note(self, id: int) -> bool:
         return self._notes.pop(id, None) is not None
+
+    async def search_notes(self, *, query: str, limit: int) -> list[Note]:
+        q = query.lower()
+        matched = [
+            n
+            for n in self._notes.values()
+            if q in n.title.lower() or q in n.content.lower() or q in n.tags.lower()
+        ]
+        return matched[:limit]
 
     # Task/event methods (not used in note tests)
     async def create_task(
@@ -177,4 +186,28 @@ async def test_delete_note() -> None:
 async def test_delete_note_not_found() -> None:
     store = FakeStore()
     result = await DeleteNote(store).run(_call("delete_note", {"id": 99}))
+    assert result.is_error is True
+
+
+async def test_search_notes_returns_matches() -> None:
+    store = FakeStore()
+    await store.create_note(title="Shopping", content="Eggs and milk", tags="")
+    await store.create_note(title="Work", content="Rocket science", tags="")
+    result = await SearchNotes(store).run(_call("search_notes", {"query": "rocket"}))
+    assert result.is_error is False
+    assert "Work" in result.content
+    assert "Shopping" not in result.content
+
+
+async def test_search_notes_no_match() -> None:
+    store = FakeStore()
+    await store.create_note(title="Work", content="Rocket science", tags="")
+    result = await SearchNotes(store).run(_call("search_notes", {"query": "dinosaur"}))
+    assert result.is_error is False
+    assert "No notes matched" in result.content
+
+
+async def test_search_notes_requires_query() -> None:
+    store = FakeStore()
+    result = await SearchNotes(store).run(_call("search_notes", {}))
     assert result.is_error is True

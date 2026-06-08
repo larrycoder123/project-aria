@@ -89,6 +89,9 @@ class FakeStore:
     async def delete_note(self, id: int) -> bool:
         raise NotImplementedError
 
+    async def search_notes(self, *, query: str, limit: int) -> list[Note]:
+        raise NotImplementedError
+
     async def create_event(
         self,
         *,
