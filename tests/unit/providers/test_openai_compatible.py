@@ -146,6 +146,18 @@ def test_converts_tool_result_message() -> None:
     }
 
 
+def test_tool_result_message_drops_is_error_flag() -> None:
+    # OpenAI's tool role has no is_error field; the error text rides in content,
+    # so the flag is intentionally not forwarded (unlike the Anthropic provider).
+    msg = Message(role="tool", content="boom", tool_call_id="call_1", is_error=True)
+
+    assert _to_api_message(msg) == {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": "boom",
+    }
+
+
 # --- tool schema conversion ---------------------------------------------------
 
 

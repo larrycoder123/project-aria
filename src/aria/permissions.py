@@ -42,3 +42,9 @@ def _allow_tools_without_prompt(
 async def allow_all(_call: ToolCall) -> PermissionDecision:
     """Allow every tool call without prompting."""
     return "allow"
+
+
+async def deny_all(_call: ToolCall) -> PermissionDecision:
+    """Deny every tool call without prompting. The fallback for unattended
+    agents, where no human is present to approve an action."""
+    return "deny"

@@ -98,6 +98,7 @@ class Agent:
                             role="tool",
                             content=event.result.content,
                             tool_call_id=event.result.tool_call_id,
+                            is_error=event.result.is_error,
                         )
                     )
                 yield event
@@ -108,7 +109,7 @@ class Agent:
             yield ToolCallCompleted(
                 result=ToolResult(
                     tool_call_id=call.id,
-                    content="User denied permission to run this tool.",
+                    content="Permission to run this tool was denied.",
                     is_error=True,
                 )
             )

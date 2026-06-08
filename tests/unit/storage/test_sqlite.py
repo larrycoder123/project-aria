@@ -42,6 +42,38 @@ async def test_list_tasks_filter_by_status(store: SQLiteStore) -> None:
     assert done[0].title == "B"
 
 
+async def test_list_tasks_orders_by_priority_high_first(store: SQLiteStore) -> None:
+    # Insert low, high, medium so neither insertion order nor alphabetical
+    # order matches the expected result; only an explicit rank does.
+    await store.create_task(title="low one", description="", priority="low", due_date=None)
+    await store.create_task(title="high one", description="", priority="high", due_date=None)
+    await store.create_task(title="medium one", description="", priority="medium", due_date=None)
+
+    tasks = await store.list_tasks(status=None, priority=None)
+
+    assert [t.priority for t in tasks] == ["high", "medium", "low"]
+
+
+async def test_list_tasks_orders_same_priority_by_due_date(store: SQLiteStore) -> None:
+    # Within one priority, the earlier due_date wins (the secondary sort key).
+    await store.create_task(title="later", description="", priority="high", due_date="2026-06-20")
+    await store.create_task(title="earlier", description="", priority="high", due_date="2026-06-10")
+
+    tasks = await store.list_tasks(status=None, priority=None)
+
+    assert [t.title for t in tasks] == ["earlier", "later"]
+
+
+async def test_list_tasks_sorts_unknown_priority_last(store: SQLiteStore) -> None:
+    # The store does not constrain priority values; an unexpected one sorts last.
+    await store.create_task(title="weird", description="", priority="urgent", due_date=None)
+    await store.create_task(title="normal", description="", priority="low", due_date=None)
+
+    tasks = await store.list_tasks(status=None, priority=None)
+
+    assert [t.title for t in tasks] == ["normal", "weird"]
+
+
 async def test_update_task(store: SQLiteStore) -> None:
     task = await store.create_task(title="Old", description="", priority="low", due_date=None)
     updated = await store.update_task(

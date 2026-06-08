@@ -13,6 +13,14 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+# Priority is stored as text, so ordering by the column sorts it
+# alphabetically (high, low, medium), not by urgency. Rank explicitly: high first.
+_TASK_ORDER = (
+    "ORDER BY CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 "
+    "WHEN 'low' THEN 2 ELSE 3 END, due_date ASC, created_at ASC"
+)
+
+
 class SQLiteStore:
     """Persists tasks, notes, and calendar events in a local SQLite database."""
 
@@ -94,7 +102,7 @@ class SQLiteStore:
         async with aiosqlite.connect(self._db_path) as db:
             db.row_factory = aiosqlite.Row
             async with db.execute(
-                f"SELECT * FROM tasks {where} ORDER BY priority DESC, due_date ASC, created_at ASC",
+                f"SELECT * FROM tasks {where} {_TASK_ORDER}",
                 params,
             ) as cursor:
                 rows = await cursor.fetchall()

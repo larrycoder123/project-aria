@@ -1,7 +1,7 @@
 """Unit tests for permission policies."""
 
 from aria.models import PermissionDecision, ToolCall
-from aria.permissions import allow_all, allow_readonly, ask_each
+from aria.permissions import allow_all, allow_readonly, ask_each, deny_all
 
 ALWAYS_ALLOWED_TOOLS = ("activate_skill",)
 READONLY_TOOLS = ("read", "search", "list_files")
@@ -174,3 +174,9 @@ async def test_allow_all_returns_allow_without_prompt() -> None:
     decision = await allow_all(ToolCall(id="c1", name="bash", arguments='{"command":"true"}'))
 
     assert decision == "allow"
+
+
+async def test_deny_all_returns_deny_without_prompt() -> None:
+    decision = await deny_all(ToolCall(id="c1", name="bash", arguments='{"command":"true"}'))
+
+    assert decision == "deny"

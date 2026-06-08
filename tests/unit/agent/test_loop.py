@@ -139,6 +139,30 @@ async def test_denied_tool_call_returns_error_result_without_invoking_tool() -> 
     assert tool.received == []  # tool was never invoked
 
 
+async def test_error_result_is_persisted_to_history_with_flag() -> None:
+    """A denied tool call records a tool message flagged is_error, so the provider
+    can forward the structured error signal to the model on the next round."""
+    tool = FakeTool(name="bash")
+    call = ToolCall(id="c1", name="bash", arguments='{"cmd": "rm -rf /"}')
+    provider = FakeProvider(
+        scripts=[
+            [ToolCallRequested(tool_call=call)],
+            [TextDelta(text="ok")],
+        ]
+    )
+    agent = Agent(
+        provider=provider,
+        registry=Registry([tool]),
+        check_permission=FakePermission(default="deny"),
+    )
+
+    [_ async for _ in agent.run_turn("be dangerous")]
+
+    tool_messages = [m for m in agent.state.messages if m.role == "tool"]
+    assert len(tool_messages) == 1
+    assert tool_messages[0].is_error is True
+
+
 async def test_unknown_tool_returns_error_result() -> None:
     call = ToolCall(id="c1", name="missing", arguments="{}")
     provider = FakeProvider(

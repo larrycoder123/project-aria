@@ -1,13 +1,18 @@
 """Tests for the Scheduler — FakeAgent + FakeChannel, no real APScheduler firing."""
 
+import logging
+
+import pytest
+
 from aria.agent.loop import Agent
 from aria.channels.base import BaseChannel
 from aria.config import Config
-from aria.events import TextDelta, TurnComplete
+from aria.events import TextDelta, ToolCallRequested, TurnComplete
 from aria.models import PermissionDecision, ToolCall
 from aria.scheduler import Scheduler, _parse_time, _parse_weekly
 from aria.tools.registry import Registry
 from tests.fakes.fake_provider import FakeProvider
+from tests.fakes.fake_tool import FakeTool
 
 
 class FakeChannel(BaseChannel):
@@ -28,6 +33,10 @@ class FakeChannel(BaseChannel):
 
 async def _allow(_: ToolCall) -> PermissionDecision:
     return "allow"
+
+
+async def _deny(_: ToolCall) -> PermissionDecision:
+    return "deny"
 
 
 def _make_agent(text: str) -> Agent:
@@ -62,6 +71,30 @@ async def test_run_turn_swallows_exception() -> None:
     scheduler = Scheduler(Config(), agent, channel)
     # Should not raise — exceptions are logged and swallowed
     await scheduler._run_turn("this will fail")
+
+
+async def test_run_turn_logs_when_scheduled_tool_is_denied(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """An unattended job whose tool call is denied must leave a log record, since
+    no operator is watching the channel output."""
+    call = ToolCall(id="c1", name="bash", arguments="{}")
+    provider = FakeProvider(
+        scripts=[[ToolCallRequested(tool_call=call)], [TextDelta(text="ok"), TurnComplete()]]
+    )
+    agent = Agent(
+        provider=provider,
+        registry=Registry([FakeTool(name="bash")]),
+        check_permission=_deny,
+        system_prompt="test",
+        max_iterations=5,
+    )
+    scheduler = Scheduler(Config(), agent, FakeChannel())
+
+    with caplog.at_level(logging.WARNING):
+        await scheduler._run_turn("try a write")
+
+    assert any("denied" in record.getMessage().lower() for record in caplog.records)
 
 
 async def test_start_does_not_start_scheduler_when_no_jobs_configured() -> None:
@@ -110,6 +143,11 @@ async def test_stop_is_safe_when_never_started() -> None:
     agent = _make_agent("x")
     scheduler = Scheduler(Config(), agent, channel)
     scheduler.stop()  # must not raise
+
+
+def test_scheduler_uses_utc_timezone() -> None:
+    scheduler = Scheduler(Config(), _make_agent("x"), FakeChannel())
+    assert str(scheduler._scheduler.timezone) == "UTC"
 
 
 def test_parse_time_midnight() -> None:

@@ -130,11 +130,14 @@ def _to_api_message(msg: Message) -> dict[str, Any]:
 
 
 def _to_tool_result_block(msg: Message) -> dict[str, Any]:
-    return {
+    block: dict[str, Any] = {
         "type": "tool_result",
         "tool_use_id": msg.tool_call_id,
         "content": msg.content,
     }
+    if msg.is_error:
+        block["is_error"] = True
+    return block
 
 
 def _to_api_tool(schema: ToolSchema) -> dict[str, Any]:
