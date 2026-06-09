@@ -9,65 +9,42 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
   /* ============================================================
-     ARIA poster v2 — 3 A3 landscape panels.
+     ARIA poster v3 — 3 A3 landscape panels.
      Editorial, de-boxed, white. Layout in mm, type in pt.
-     Design tokens: one spacing scale, one radius, one border,
-     one shadow, a 3-step gray ladder. Cyan = data flow ONLY.
+     Cyan = data flow ONLY. One spacing/radius/border/shadow set.
      ============================================================ */
   :root {
-    /* gray ladder */
-    --ink: #0F172A;     /* headings */
-    --body: #334155;    /* body text */
-    --muted: #475569;   /* small descriptive text (AA on white) */
-    --faint: #94A3B8;   /* labels / eyebrows */
-    --hair: #E2E8F0;    /* hairlines */
-    --line: #CBD5E1;
-    /* brand: indigo for structure, one cyan for flow */
-    --primary: #4F46E5;
-    --primary-deep: #3730A3;
-    --i50: #EEF0FF;
-    --i100: #E0E7FF;
-    --i200: #C7D2FE;
-    --flow: #0891B2;    /* cyan-700: data-flow arrows only (AA-safe) */
-    --ok: #0D9488;
-    --paper: #FFFFFF;
-    --panel: #F8FAFC;
-    --r: 3mm;
-    --lift: 0 2mm 8mm rgba(15,23,42,.07);
+    --ink: #0F172A; --body: #334155; --muted: #475569; --faint: #94A3B8;
+    --hair: #E2E8F0; --line: #CBD5E1;
+    --primary: #4F46E5; --primary-deep: #3730A3; --i50: #EEF0FF; --i100: #E0E7FF; --i200: #C7D2FE;
+    --flow: #0891B2; --ok: #0D9488;
+    --paper: #FFFFFF; --panel: #F8FAFC;
+    --r: 3mm; --lift: 0 2mm 8mm rgba(15,23,42,.07);
   }
-
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #6B7280; }
-  body {
-    font-family: "Inter", system-ui, sans-serif; color: var(--body);
-    font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
-  }
+  body { font-family: "Inter", system-ui, sans-serif; color: var(--body); font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 
-  .page {
-    position: relative; width: 420mm; height: 297mm; background: var(--paper);
-    padding: 13mm 16mm; margin: 8mm auto; display: flex; flex-direction: column;
-    overflow: hidden; box-shadow: 0 4mm 16mm rgba(15,23,42,.25);
-  }
+  .page { position: relative; width: 420mm; height: 297mm; background: var(--paper); padding: 13mm 16mm; margin: 8mm auto; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 4mm 16mm rgba(15,23,42,.25); }
 
   /* ---------- running header band ---------- */
   .band { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4mm; border-bottom: 0.5mm solid var(--hair); }
   .brand { display: flex; align-items: center; gap: 3mm; }
   .logo { width: 10mm; height: 10mm; border-radius: 2.4mm; background: var(--primary); display: flex; align-items: center; justify-content: center; }
-  .logo span { font-family: "Space Grotesk"; font-weight: 700; font-size: 17pt; color: #fff; line-height: 1; }
+  .logo svg { width: 6.4mm; height: 6.4mm; color: #fff; }
   .brand-name { font-family: "Space Grotesk"; font-weight: 700; font-size: 17pt; letter-spacing: .3pt; line-height: 1; color: var(--ink); }
   .brand-sub { font-size: 8.5pt; color: var(--muted); margin-top: 1mm; }
   .band-meta { font-size: 9pt; color: var(--muted); text-align: right; font-weight: 500; }
   .band-meta b { color: var(--ink); font-weight: 600; }
   .pageno { font-family: "Space Grotesk"; font-weight: 600; font-size: 11pt; color: var(--primary); margin-left: 6mm; white-space: nowrap; }
 
-  /* ---------- footer ---------- */
   .foot { display: flex; align-items: center; justify-content: space-between; padding-top: 3.5mm; margin-top: auto; border-top: 0.5mm solid var(--hair); font-size: 8.5pt; color: var(--muted); }
   .foot b { color: var(--ink); font-weight: 600; }
   .foot .mono { font-family: "JetBrains Mono"; color: var(--primary-deep); }
 
   main { flex: 1; display: flex; flex-direction: column; padding-top: 6mm; min-height: 0; }
 
-  /* ---------- section header (icon + title + indigo rule motif) ---------- */
+  /* ---------- section header ---------- */
   .sec { margin-bottom: 5mm; }
   .sec-top { display: flex; align-items: center; gap: 3mm; }
   .sec-top svg { width: 6mm; height: 6mm; color: var(--primary); flex: none; }
@@ -77,10 +54,9 @@
 
   .eyebrow { font-family: "JetBrains Mono"; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 1pt; color: var(--faint); margin-bottom: 3mm; }
   .ic { width: 5mm; height: 5mm; flex: none; }
+  .rail-h { font-family: "Space Grotesk"; font-weight: 600; font-size: 11pt; color: var(--primary); text-transform: uppercase; letter-spacing: 1pt; margin: 0 0 4mm; }
 
-  /* ============================================================
-     PAGE 1 — WHAT & WHY
-     ============================================================ */
+  /* ============================================================ PAGE 1 ============================================================ */
   .title { margin-top: 3mm; }
   .title h1 { font-family: "Space Grotesk"; font-weight: 700; font-size: 58pt; line-height: 1; margin: 0; letter-spacing: -1.5pt; color: var(--ink); }
   .title .descriptor { font-family: "Space Grotesk"; font-weight: 500; font-size: 21pt; color: var(--primary-deep); margin-top: 2.5mm; letter-spacing: -.3pt; }
@@ -90,7 +66,6 @@
   .title .members b { color: var(--ink); font-weight: 600; }
   .title .members .grp { color: var(--primary); font-weight: 600; }
 
-  /* stat band — borderless, hairline dividers */
   .stats { display: flex; border-top: 0.5mm solid var(--hair); border-bottom: 0.5mm solid var(--hair); margin: 7mm 0; }
   .stat { flex: 1; padding: 5mm 5mm; }
   .stat + .stat { border-left: 0.5mm solid var(--hair); }
@@ -114,122 +89,119 @@
   .pull { border-left: 1.5mm solid var(--primary); padding-left: 4mm; }
   .pull p { font-family: "Space Grotesk"; font-weight: 500; font-size: 13pt; color: var(--ink); margin: 0; line-height: 1.3; }
 
-  /* ============================================================
-     PAGE 2 — APPROACH (architecture hero)
-     ============================================================ */
-  .p2-cols { display: grid; grid-template-columns: 1.85fr 1fr; gap: 11mm; flex: 1; min-height: 0; }
-
-  .arch {
-    background-color: #fff;
-    background-image: radial-gradient(var(--hair) .35mm, transparent .35mm);
-    background-size: 5mm 5mm;
-    border: 0.5mm solid var(--hair); border-radius: var(--r); padding: 6mm;
-  }
-  .tier-label { font-family: "JetBrains Mono"; font-size: 8pt; letter-spacing: .8pt; text-transform: uppercase; color: var(--faint); margin-bottom: 2.5mm; }
+  /* ============================================================ PAGE 2 ============================================================ */
+  .arch { background-color: #fff; background-image: radial-gradient(var(--hair) .35mm, transparent .35mm); background-size: 5mm 5mm; border: 0.5mm solid var(--hair); border-radius: var(--r); padding: 6mm; }
+  .tier-label { font-family: "JetBrains Mono"; font-size: 8.5pt; letter-spacing: .8pt; text-transform: uppercase; color: var(--faint); margin-bottom: 2.5mm; }
   .nodes { display: flex; gap: 4mm; }
-  .node { flex: 1; display: flex; align-items: center; gap: 2.6mm; padding: 4mm; border-radius: var(--r); }
-  .node svg { width: 5mm; height: 5mm; flex: none; color: var(--primary); }
-  .node .nt { font-weight: 600; font-size: 10pt; color: var(--ink); line-height: 1.1; }
-  .node .role { display: block; font-weight: 400; font-size: 7.5pt; color: var(--muted); margin-top: .6mm; }
+  .node { flex: 1; display: flex; align-items: center; gap: 3mm; padding: 4.5mm; border-radius: var(--r); }
+  .node svg { width: 5.6mm; height: 5.6mm; flex: none; color: var(--primary); }
+  .node .nt { font-weight: 600; font-size: 11pt; color: var(--ink); line-height: 1.1; }
+  .node .role { display: block; font-weight: 400; font-size: 8pt; color: var(--muted); margin-top: .8mm; }
   .node.ch { background: var(--i50); }
-  .node.cap { background: #fff; border: 0.5mm solid var(--hair); flex-direction: column; align-items: flex-start; gap: 1.5mm; text-align: left; }
+  .node.cap { background: #fff; border: 0.5mm solid var(--hair); flex-direction: column; align-items: flex-start; gap: 2mm; text-align: left; }
 
-  .core { background: var(--i100); border: 0.8mm solid var(--primary); border-radius: var(--r); padding: 5mm 5mm 4.5mm; box-shadow: var(--lift); }
-  .core .ct { font-family: "Space Grotesk"; font-weight: 700; font-size: 13pt; color: var(--primary-deep); display: flex; align-items: center; gap: 2.5mm; }
-  .core .ct svg { width: 5.5mm; height: 5.5mm; color: var(--primary-deep); }
-  .core .ct .root { margin-left: auto; font-family: "JetBrains Mono"; font-size: 8pt; font-weight: 400; color: var(--muted); }
-  .core .seq { font-size: 10pt; color: var(--ink); margin-top: 2.5mm; font-weight: 600; }
+  .core { background: var(--i100); border: 0.8mm solid var(--primary); border-radius: var(--r); padding: 5mm; box-shadow: var(--lift); }
+  .core .ct { font-family: "Space Grotesk"; font-weight: 700; font-size: 14pt; color: var(--primary-deep); display: flex; align-items: center; gap: 3mm; }
+  .core .ct svg { width: 6mm; height: 6mm; color: var(--primary-deep); }
+  .core .ct .root { margin-left: auto; font-family: "JetBrains Mono"; font-size: 8.5pt; font-weight: 400; color: var(--muted); }
+  .core .seq { font-size: 11pt; color: var(--ink); margin-top: 3mm; font-weight: 600; }
   .core .seq .ar { color: var(--flow); font-weight: 700; }
-  .core .resp { font-size: 8.5pt; color: var(--muted); margin-top: 2mm; }
+  .core .resp { font-size: 9pt; color: var(--muted); margin-top: 2mm; }
 
-  .conn { display: flex; align-items: center; justify-content: center; gap: 3mm; padding: 2mm 0; }
+  .conn { display: flex; align-items: center; justify-content: center; gap: 3mm; padding: 1.6mm 0; }
   .conn svg { width: 6mm; height: 6mm; color: var(--flow); flex: none; }
-  .conn .lbl { font-family: "JetBrains Mono"; font-size: 8pt; color: var(--primary-deep); }
+  .conn .lbl { font-family: "JetBrains Mono"; font-size: 8.5pt; color: var(--primary-deep); }
 
-  .legend { display: flex; gap: 7mm; margin-top: 4mm; padding-top: 3mm; border-top: 0.5mm solid var(--hair); }
-  .legend span { display: flex; align-items: center; gap: 2mm; font-size: 8pt; color: var(--muted); }
+  .legend { display: flex; gap: 8mm; margin-top: 3mm; padding-top: 3mm; border-top: 0.5mm solid var(--hair); }
+  .legend span { display: flex; align-items: center; gap: 2mm; font-size: 8.5pt; color: var(--muted); }
   .legend svg { width: 5mm; height: 5mm; color: var(--flow); }
   .legend .sw { width: 5mm; height: 3.4mm; background: var(--i100); border: 0.6mm solid var(--primary); border-radius: 1mm; flex: none; }
 
-  .turn { margin-top: 5mm; }
-  .turn .turn-l { font-family: "JetBrains Mono"; font-size: 8pt; text-transform: uppercase; letter-spacing: .8pt; color: var(--faint); margin-bottom: 2.5mm; }
-  .steps { display: flex; align-items: center; gap: 1.8mm; flex-wrap: wrap; }
-  .steps .step { font-size: 9pt; font-weight: 600; color: var(--ink); }
-  .steps .step.k { color: var(--primary); }
-  .steps .ar { color: var(--flow); font-weight: 700; }
+  /* lower: agent-turn flowchart | design decisions + stack */
+  .p2-lower { display: grid; grid-template-columns: 1fr 1.95fr; gap: 12mm; margin-top: 5mm; flex: 1; min-height: 0; }
+  .flow { display: flex; flex-direction: column; margin-top: 1mm; }
+  .fstep { display: flex; gap: 3.5mm; padding-bottom: 3.5mm; }
+  .fstep:last-child { padding-bottom: 0; }
+  .fm { position: relative; flex: none; width: 7mm; display: flex; justify-content: center; }
+  .fm .num { width: 7mm; height: 7mm; border-radius: 50%; background: var(--primary); color: #fff; font-family: "Space Grotesk"; font-weight: 700; font-size: 9pt; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+  .fstep:not(:last-child) .fm::after { content: ""; position: absolute; top: 7mm; bottom: -0.5mm; left: 50%; transform: translateX(-50%); width: 0.6mm; background: var(--flow); }
+  .fc { padding-top: .8mm; }
+  .fc .ft { font-weight: 600; font-size: 10.5pt; color: var(--ink); line-height: 1.15; }
+  .fc .fd { font-size: 8.5pt; color: var(--muted); margin-top: .6mm; line-height: 1.3; }
 
-  .rail-h { font-family: "Space Grotesk"; font-weight: 600; font-size: 11pt; color: var(--primary); text-transform: uppercase; letter-spacing: 1pt; margin: 0 0 4mm; }
-  .dd { display: flex; flex-direction: column; gap: 4.5mm; }
+  .dd-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 5.5mm 8mm; }
   .dd-item { display: flex; gap: 3mm; align-items: flex-start; }
   .dd-item > svg { width: 5mm; height: 5mm; color: var(--primary); flex: none; margin-top: .8mm; }
   .dd-item .h { font-weight: 700; font-size: 10.5pt; color: var(--ink); }
   .dd-item .d { font-size: 9pt; color: var(--muted); line-height: 1.35; margin-top: .5mm; }
-  .dd-item .to { color: var(--primary); font-weight: 600; }
+  .stackline { font-family: "JetBrains Mono"; font-size: 9pt; color: var(--body); line-height: 1.9; }
 
-  .stackline { font-family: "JetBrains Mono"; font-size: 8.5pt; color: var(--body); line-height: 1.9; }
-
-  /* ============================================================
-     PAGE 3 — RESULTS / DEMO + LEARNINGS
-     ============================================================ */
+  /* ============================================================ PAGE 3 ============================================================ */
   .status { display: inline-flex; align-items: center; gap: 2mm; font-size: 9pt; font-weight: 600; color: var(--primary-deep); background: var(--i50); border-radius: 10mm; padding: 1.8mm 3.5mm; }
   .status .dot { width: 2.2mm; height: 2.2mm; border-radius: 50%; background: var(--ok); flex: none; }
 
-  .p3-cols { display: grid; grid-template-columns: 1.5fr 1fr; gap: 11mm; }
+  .p3-cols { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12mm; flex: 1; min-height: 0; }
 
-  .demo-stage { display: flex; align-items: center; gap: 5mm; }
-  .phone { width: 74mm; flex: none; background: var(--ink); border-radius: 7mm; padding: 2.6mm; box-shadow: var(--lift); }
-  .phone-screen { background: #f1f5f9; border-radius: 4.6mm; overflow: hidden; }
-  .phone-bar { background: #fff; padding: 3mm 3.6mm; display: flex; align-items: center; gap: 2.4mm; border-bottom: 0.5mm solid var(--hair); }
-  .phone-bar .av { width: 7mm; height: 7mm; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; }
-  .phone-bar .av span { color: #fff; font-family: "Space Grotesk"; font-weight: 700; font-size: 9pt; }
-  .phone-bar .nm { font-weight: 700; font-size: 10pt; color: var(--ink); }
-  .phone-bar .st { font-size: 7.5pt; color: var(--ok); }
-  .phone-bar .tg { margin-left: auto; font-size: 7.5pt; color: var(--muted); font-family: "JetBrains Mono"; }
-  .chat { padding: 3.6mm; display: flex; flex-direction: column; gap: 2.6mm; }
-  .bub { max-width: 86%; padding: 2.8mm 3.4mm; border-radius: 3mm; font-size: 9.5pt; line-height: 1.4; }
+  .demo-stage { display: flex; align-items: center; gap: 6mm; }
+  .phone { width: 86mm; flex: none; background: var(--ink); border-radius: 8mm; padding: 1.8mm; box-shadow: var(--lift); position: relative; }
+  .phone-screen { background: #f1f5f9; border-radius: 6.4mm; overflow: hidden; }
+  .phone-bar { background: #fff; padding: 3.4mm 4mm; display: flex; align-items: center; gap: 2.6mm; border-bottom: 0.5mm solid var(--hair); }
+  .phone-bar .av { width: 7.5mm; height: 7.5mm; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; }
+  .phone-bar .av svg { width: 4.4mm; height: 4.4mm; color: #fff; }
+  .phone-bar .nm { font-weight: 700; font-size: 10.5pt; color: var(--ink); }
+  .phone-bar .st { font-size: 8pt; color: var(--ok); }
+  .phone-bar .tg { margin-left: auto; font-size: 8pt; color: var(--muted); font-family: "JetBrains Mono"; }
+  .chat { padding: 4mm; display: flex; flex-direction: column; gap: 3mm; }
+  .bub { max-width: 86%; padding: 3mm 3.6mm; border-radius: 3.2mm; font-size: 10pt; line-height: 1.4; }
   .bub.me { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 1mm; }
   .bub.ar { align-self: flex-start; background: #fff; border: 0.5mm solid var(--hair); border-bottom-left-radius: 1mm; color: var(--body); }
   .bub.ar b { color: var(--ink); }
-  .toolcall { display: flex; align-items: center; gap: 2mm; font-family: "JetBrains Mono"; font-size: 8pt; color: var(--primary-deep); background: var(--i50); border-radius: 1.6mm; padding: 1.4mm 2.2mm; margin-bottom: 2mm; }
-  .toolcall svg { width: 3.4mm; height: 3.4mm; flex: none; }
+  .toolcall { display: flex; align-items: center; gap: 2mm; font-family: "JetBrains Mono"; font-size: 8.5pt; color: var(--primary-deep); background: var(--i50); border-radius: 1.6mm; padding: 1.6mm 2.4mm; margin-bottom: 2mm; }
+  .toolcall svg { width: 3.6mm; height: 3.6mm; flex: none; }
+  .home { height: 1mm; width: 26mm; background: var(--line); border-radius: 1mm; margin: 1mm auto 3mm; }
 
   .arrow-mid { display: flex; flex-direction: column; align-items: center; color: var(--flow); gap: 1.5mm; }
-  .arrow-mid svg { width: 8mm; height: 8mm; }
-  .arrow-mid span { font-size: 7.5pt; font-weight: 600; color: var(--muted); }
+  .arrow-mid svg { width: 9mm; height: 9mm; }
+  .arrow-mid span { font-size: 8pt; font-weight: 600; color: var(--muted); }
 
   .gcal { flex: 1; background: #fff; border: 0.5mm solid var(--hair); border-radius: var(--r); overflow: hidden; box-shadow: var(--lift); }
-  .gcal-h { background: var(--panel); padding: 3mm 3.6mm; display: flex; align-items: center; gap: 2.4mm; border-bottom: 0.5mm solid var(--hair); font-weight: 600; font-size: 9.5pt; color: var(--ink); }
-  .gcal-h svg { width: 4.6mm; height: 4.6mm; color: var(--primary); }
-  .gcal-h .day { margin-left: auto; font-size: 8pt; color: var(--muted); font-weight: 400; }
-  .gcal-body { padding: 3.6mm; }
-  .gcal-line { display: flex; gap: 3mm; font-size: 8pt; color: var(--muted); margin-bottom: 2mm; align-items: center; }
-  .gcal-line .hr { width: 11mm; flex: none; font-family: "JetBrains Mono"; }
+  .gcal-h { background: var(--panel); padding: 3.4mm 4mm; display: flex; align-items: center; gap: 2.6mm; border-bottom: 0.5mm solid var(--hair); font-weight: 600; font-size: 10.5pt; color: var(--ink); }
+  .gcal-h svg { width: 5mm; height: 5mm; color: var(--primary); }
+  .gcal-h .day { margin-left: auto; font-size: 8.5pt; color: var(--muted); font-weight: 400; }
+  .gcal-body { padding: 4mm; }
+  .gcal-line { display: flex; gap: 3mm; font-size: 8.5pt; color: var(--muted); margin-bottom: 3mm; align-items: center; }
+  .gcal-line .hr { width: 12mm; flex: none; font-family: "JetBrains Mono"; }
   .gcal-line .rl { flex: 1; height: 0; border-top: 0.4mm solid var(--hair); }
-  .gcal-event { margin: 1mm 0 1mm 14mm; background: var(--i50); border-left: 1.5mm solid var(--primary); border-radius: 1.6mm; padding: 2.6mm 3mm; }
-  .gcal-event .et { font-weight: 700; font-size: 9.5pt; color: var(--primary-deep); }
-  .gcal-event .es { font-size: 8pt; color: var(--muted); margin-top: .6mm; }
+  .gcal-event { margin: 2mm 0 2mm 15mm; background: var(--i50); border-left: 1.5mm solid var(--primary); border-radius: 1.6mm; padding: 3mm 3.4mm; }
+  .gcal-event .et { font-weight: 700; font-size: 10.5pt; color: var(--primary-deep); }
+  .gcal-event .es { font-size: 8.5pt; color: var(--muted); margin-top: .8mm; }
 
-  .cap-note { font-size: 9pt; color: var(--muted); margin-top: 4mm; }
-  .scope { font-size: 9.5pt; color: var(--body); margin-top: 2.5mm; border-left: 1.2mm solid var(--line); padding-left: 3mm; line-height: 1.4; }
+  .avail { display: flex; align-items: center; gap: 5mm; margin-top: 6mm; }
+  .avail-l { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .8pt; color: var(--faint); font-family: "JetBrains Mono"; }
+  .avail-i { display: flex; align-items: center; gap: 2mm; font-size: 10pt; font-weight: 600; color: var(--body); }
+  .avail-i svg { width: 4.8mm; height: 4.8mm; color: var(--primary); }
+
+  .cap-note { font-size: 9.5pt; color: var(--muted); margin-top: 6mm; line-height: 1.45; }
+  .scope { font-size: 10pt; color: var(--body); margin-top: 3mm; border-left: 1.2mm solid var(--line); padding-left: 3.5mm; line-height: 1.45; }
   .scope b { color: var(--ink); font-weight: 600; }
 
-  .wl { display: flex; flex-direction: column; gap: 3.5mm; }
-  .wl-item { display: flex; gap: 3mm; align-items: flex-start; font-size: 10pt; line-height: 1.4; color: var(--body); }
-  .wl-item > svg { width: 4.6mm; height: 4.6mm; flex: none; margin-top: .8mm; }
+  .wl { display: flex; flex-direction: column; gap: 4mm; }
+  .wl-item { display: flex; gap: 3mm; align-items: flex-start; font-size: 10.5pt; line-height: 1.4; color: var(--body); }
+  .wl-item > svg { width: 4.8mm; height: 4.8mm; flex: none; margin-top: .8mm; }
   .wl-item b { color: var(--ink); font-weight: 600; }
   .wl.good .wl-item > svg { color: var(--ok); }
   .wl.next .wl-item > svg { color: var(--primary); }
   .wl.next .to { color: var(--primary); font-weight: 600; }
 
-  .p3-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8mm; margin-top: 7mm; padding-top: 5mm; border-top: 0.5mm solid var(--hair); }
-  .quality { display: flex; gap: 8mm; flex-wrap: wrap; }
-  .qsig { display: flex; align-items: center; gap: 2.5mm; font-size: 9.5pt; color: var(--body); }
+  .p3-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8mm; margin-top: 6mm; padding-top: 5mm; border-top: 0.5mm solid var(--hair); }
+  .quality { display: flex; gap: 9mm; flex-wrap: wrap; }
+  .qsig { display: flex; align-items: center; gap: 2.5mm; font-size: 10pt; color: var(--body); }
   .qsig svg { width: 5mm; height: 5mm; color: var(--primary); flex: none; }
   .qsig b { color: var(--ink); font-weight: 600; }
   .qr-wrap { display: flex; align-items: center; gap: 3.5mm; flex: none; }
   .qr { width: 24mm; height: 24mm; padding: 1.6mm; border: 0.5mm solid var(--hair); border-radius: 2mm; background: #fff; flex: none; }
   .qr svg { width: 100%; height: 100%; display: block; }
-  .qr-cap { font-size: 8.5pt; color: var(--muted); max-width: 38mm; line-height: 1.35; }
+  .qr-cap { font-size: 9pt; color: var(--muted); max-width: 40mm; line-height: 1.35; }
   .qr-cap b { color: var(--ink); font-weight: 600; }
 
   /* ============================================================ PRINT ============================================================ */
@@ -244,8 +216,9 @@
 </head>
 <body>
 
-<!-- ============ ICON SPRITE (Lucide, single stroke weight) ============ -->
+<!-- ============ ICON SPRITE ============ -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 25 L16 7 L25 25"/><path d="M10.8 18 H21.2"/></symbol>
   <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
@@ -271,18 +244,14 @@
   <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
-  <symbol id="i-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
 </svg>
 
 <!-- ============================================================ PAGE 1 ============================================================ -->
 <section class="page" id="page1">
   <header class="band">
     <div class="brand">
-      <div class="logo"><span>A</span></div>
-      <div>
-        <div class="brand-name">ARIA</div>
-        <div class="brand-sub">Autonomous Reasoning &amp; Intelligent Assistant</div>
-      </div>
+      <div class="logo"><svg viewBox="0 0 32 32"><use href="#i-logo"/></svg></div>
+      <div><div class="brand-name">ARIA</div><div class="brand-sub">Autonomous Reasoning &amp; Intelligent Assistant</div></div>
     </div>
     <div class="band-meta">Generative AI &amp; LLM Based Systems · TU Wien 2026<br/><b>Group XX</b> · Poster Session</div>
     <div class="pageno">01 / 03</div>
@@ -347,7 +316,7 @@
 <section class="page" id="page2">
   <header class="band">
     <div class="brand">
-      <div class="logo"><span>A</span></div>
+      <div class="logo"><svg viewBox="0 0 32 32"><use href="#i-logo"/></svg></div>
       <div><div class="brand-name">ARIA</div><div class="brand-sub">A self-hosted, LLM-powered personal assistant</div></div>
     </div>
     <div class="band-meta">Generative AI &amp; LLM Based Systems · TU Wien 2026<br/><b>Group XX</b> · Poster Session</div>
@@ -360,69 +329,64 @@
       <div class="rule"></div>
     </div>
 
-    <div class="p2-cols">
+    <div class="arch">
+      <div class="tier-label">User interfaces — Channels</div>
+      <div class="nodes">
+        <div class="node ch"><svg><use href="#i-terminal"/></svg><div class="nt">Terminal REPL</div></div>
+        <div class="node ch"><svg><use href="#i-send"/></svg><div class="nt">Telegram bot</div></div>
+        <div class="node ch"><svg><use href="#i-globe"/></svg><div class="nt">Web app · SSE</div></div>
+      </div>
+
+      <div class="conn"><svg><use href="#i-arrow-down"/></svg><span class="lbl">Channel Protocol</span><svg><use href="#i-arrow-down"/></svg></div>
+
+      <div class="core">
+        <div class="ct"><svg><use href="#i-cpu"/></svg>Agent core<span class="root">wired in app.py · dependency injection</span></div>
+        <div class="seq">run_turn() <span class="ar">→</span> AgentEvent stream <span class="ar">→</span> tool dispatch</div>
+        <div class="resp">conversation state · prompt assembly · history compaction · permission gating</div>
+      </div>
+
+      <div class="conn"><svg><use href="#i-arrow-down"/></svg><span class="lbl">Provider · Tool · Store Protocols</span><svg><use href="#i-arrow-down"/></svg></div>
+
+      <div class="tier-label">Capabilities — swappable behind Protocols</div>
+      <div class="nodes">
+        <div class="node cap"><svg><use href="#i-box"/></svg><div><div class="nt">Providers</div><span class="role">Anthropic · OpenAI</span></div></div>
+        <div class="node cap"><svg><use href="#i-wrench"/></svg><div><div class="nt">Tools</div><span class="role">30 · 8 categories</span></div></div>
+        <div class="node cap"><svg><use href="#i-db"/></svg><div><div class="nt">Storage</div><span class="role">SQLite</span></div></div>
+        <div class="node cap"><svg><use href="#i-link"/></svg><div><div class="nt">Connectors</div><span class="role">Gmail · GCal</span></div></div>
+        <div class="node cap"><svg><use href="#i-clock"/></svg><div><div class="nt">Scheduler</div><span class="role">briefings · reviews</span></div></div>
+      </div>
+
+      <div class="legend">
+        <span><svg><use href="#i-arrow-down"/></svg> data &amp; control flow</span>
+        <span><span class="sw"></span> swappable behind a Protocol</span>
+      </div>
+    </div>
+
+    <div class="p2-lower">
       <div>
-        <div class="arch">
-          <div class="tier-label">User interfaces — Channels</div>
-          <div class="nodes">
-            <div class="node ch"><svg><use href="#i-terminal"/></svg><div class="nt">Terminal REPL</div></div>
-            <div class="node ch"><svg><use href="#i-send"/></svg><div class="nt">Telegram bot</div></div>
-            <div class="node ch"><svg><use href="#i-globe"/></svg><div class="nt">Web app · SSE</div></div>
-          </div>
-
-          <div class="conn"><svg><use href="#i-arrow-down"/></svg><span class="lbl">Channel Protocol</span><svg><use href="#i-arrow-down"/></svg></div>
-
-          <div class="core">
-            <div class="ct"><svg><use href="#i-cpu"/></svg>Agent core<span class="root">wired in app.py · dependency injection</span></div>
-            <div class="seq">run_turn() <span class="ar">→</span> AgentEvent stream <span class="ar">→</span> tool dispatch</div>
-            <div class="resp">conversation state · prompt assembly · history compaction · permission gating</div>
-          </div>
-
-          <div class="conn"><svg><use href="#i-arrow-down"/></svg><span class="lbl">Provider · Tool · Store Protocols</span><svg><use href="#i-arrow-down"/></svg></div>
-
-          <div class="tier-label">Capabilities — swappable behind Protocols</div>
-          <div class="nodes">
-            <div class="node cap"><svg><use href="#i-box"/></svg><div><div class="nt">Providers</div><span class="role">Anthropic · OpenAI</span></div></div>
-            <div class="node cap"><svg><use href="#i-wrench"/></svg><div><div class="nt">Tools</div><span class="role">30 · 8 categories</span></div></div>
-            <div class="node cap"><svg><use href="#i-db"/></svg><div><div class="nt">Storage</div><span class="role">SQLite</span></div></div>
-            <div class="node cap"><svg><use href="#i-link"/></svg><div><div class="nt">Connectors</div><span class="role">Gmail · GCal</span></div></div>
-            <div class="node cap"><svg><use href="#i-clock"/></svg><div><div class="nt">Scheduler</div><span class="role">briefings · reviews</span></div></div>
-          </div>
-
-          <div class="legend">
-            <span><svg><use href="#i-arrow-down"/></svg> data &amp; control flow</span>
-            <span><span class="sw"></span> swappable behind a Protocol</span>
-          </div>
-        </div>
-
-        <div class="turn">
-          <div class="turn-l">One agent turn</div>
-          <div class="steps">
-            <span class="step">User message</span><span class="ar">→</span>
-            <span class="step k">run_turn()</span><span class="ar">→</span>
-            <span class="step">LLM</span><span class="ar">→</span>
-            <span class="step k">AgentEvent stream</span><span class="ar">→</span>
-            <span class="step">tool dispatch</span><span class="ar">→</span>
-            <span class="step">store / connector / files</span><span class="ar">→</span>
-            <span class="step k">result back to LLM</span><span class="ar">→</span>
-            <span class="step">rendered by channel</span>
-          </div>
+        <div class="rail-h">One agent turn</div>
+        <div class="flow">
+          <div class="fstep"><div class="fm"><div class="num">1</div></div><div class="fc"><div class="ft">User message</div><div class="fd">from a terminal, Telegram or the web</div></div></div>
+          <div class="fstep"><div class="fm"><div class="num">2</div></div><div class="fc"><div class="ft">run_turn()</div><div class="fd">the agent core starts the turn</div></div></div>
+          <div class="fstep"><div class="fm"><div class="num">3</div></div><div class="fc"><div class="ft">LLM decides</div><div class="fd">model picks the next tool to call</div></div></div>
+          <div class="fstep"><div class="fm"><div class="num">4</div></div><div class="fc"><div class="ft">AgentEvent stream</div><div class="fd">typed events flow back to the channel</div></div></div>
+          <div class="fstep"><div class="fm"><div class="num">5</div></div><div class="fc"><div class="ft">Tool dispatch</div><div class="fd">store, connector or filesystem acts</div></div></div>
+          <div class="fstep"><div class="fm"><div class="num">6</div></div><div class="fc"><div class="ft">Result → reply</div><div class="fd">fed back to the LLM, streamed to you</div></div></div>
         </div>
       </div>
 
       <div>
         <div class="rail-h">Key design decisions</div>
-        <div class="dd">
+        <div class="dd-2col">
           <div class="dd-item"><svg><use href="#i-puzzle"/></svg><div><div class="h">Protocols + one composition root</div><div class="d">The core is fully decoupled; a new tool, channel or provider is a contained change.</div></div></div>
           <div class="dd-item"><svg><use href="#i-recover"/></svg><div><div class="h">Tool errors as LLM input</div><div class="d">Failures are fed back, not raised, so the agent recovers instead of crashing.</div></div></div>
           <div class="dd-item"><svg><use href="#i-shield-check"/></svg><div><div class="h">Read-only scheduler agent</div><div class="d">Background jobs run sandboxed to read-only tools. Autonomy without write risk.</div></div></div>
           <div class="dd-item"><svg><use href="#i-scissors"/></svg><div><div class="h">History auto-compaction</div><div class="d">A pure heuristic keeps long conversations inside the context budget.</div></div></div>
           <div class="dd-item"><svg><use href="#i-key"/></svg><div><div class="h">Secrets env-first</div><div class="d">API keys never live in config files; an optional local 0600 store, never the repo.</div></div></div>
         </div>
-
-        <div style="margin-top:8mm">
+        <div style="margin-top:7mm">
           <div class="rail-h">Models &amp; stack</div>
-          <div class="stackline">Python 3.13 · FastAPI + SSE · APScheduler<br/>aiosqlite · prompt_toolkit · python-telegram-bot<br/>ruff · mypy (strict) · pytest · CI-gated</div>
+          <div class="stackline">Python 3.13 · FastAPI + SSE · APScheduler · aiosqlite · prompt_toolkit<br/>python-telegram-bot · ruff · mypy (strict) · pytest · CI-gated</div>
         </div>
       </div>
     </div>
@@ -438,7 +402,7 @@
 <section class="page" id="page3">
   <header class="band">
     <div class="brand">
-      <div class="logo"><span>A</span></div>
+      <div class="logo"><svg viewBox="0 0 32 32"><use href="#i-logo"/></svg></div>
       <div><div class="brand-name">ARIA</div><div class="brand-sub">A self-hosted, LLM-powered personal assistant</div></div>
     </div>
     <div class="band-meta">Generative AI &amp; LLM Based Systems · TU Wien 2026<br/><b>Group XX</b> · Poster Session</div>
@@ -461,7 +425,7 @@
           <div class="phone">
             <div class="phone-screen">
               <div class="phone-bar">
-                <div class="av"><span>A</span></div>
+                <div class="av"><svg viewBox="0 0 32 32"><use href="#i-logo"/></svg></div>
                 <div><div class="nm">ARIA</div><div class="st">online</div></div>
                 <div class="tg">Telegram</div>
               </div>
@@ -474,6 +438,7 @@
                 <div class="bub me">Thanks! Remind me the morning of.</div>
                 <div class="bub ar"><div class="toolcall"><svg><use href="#i-check-sq"/></svg>create_task</div>Set, you'll see it in Monday's briefing.</div>
               </div>
+              <div class="home"></div>
             </div>
           </div>
           <div class="arrow-mid"><svg><use href="#i-arrow-right"/></svg><span>creates</span></div>
@@ -487,8 +452,15 @@
             </div>
           </div>
         </div>
-        <div class="cap-note">One message exercises three layers: channel → agent core → connector. The same flow drives terminal, Telegram and the streaming web app.</div>
-        <div class="scope"><b>Honest scope:</b> reliable for single-step actions across tasks, notes, calendar and email; multi-step planning is best-effort. No quantitative benchmark yet (see next steps).</div>
+
+        <div class="avail">
+          <span class="avail-l">Same flow on</span>
+          <span class="avail-i"><svg><use href="#i-terminal"/></svg>Terminal</span>
+          <span class="avail-i"><svg><use href="#i-send"/></svg>Telegram</span>
+          <span class="avail-i"><svg><use href="#i-globe"/></svg>Web app</span>
+        </div>
+        <div class="cap-note">One message exercises three layers: channel → agent core → connector. The web app streams the same turn over SSE with collapsible tool-call cards and inline approve / deny.</div>
+        <div class="scope"><b>Honest scope:</b> reliable for single-step actions across tasks, notes, calendar and email; multi-step planning is best-effort, and there is no quantitative benchmark yet (see next steps).</div>
       </div>
 
       <div class="col-stack">
