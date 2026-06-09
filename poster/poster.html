@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ARIA — Project Poster (3 × A3 landscape)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* ============================================================
+     ARIA poster — 3 A3 landscape panels, light "Indigo Intelligence"
+     Layout in mm, type in pt, so it maps predictably to print.
+     ============================================================ */
+  :root {
+    --primary: #4F46E5;        /* indigo-600 */
+    --primary-deep: #3730A3;   /* indigo-800 */
+    --primary-soft: #EEF0FF;   /* indigo tint */
+    --accent: #06B6D4;         /* cyan-500, used sparingly */
+    --accent-soft: #E0F7FB;
+    --ink: #0F172A;            /* slate-900 */
+    --muted: #64748B;          /* slate-500 */
+    --hair: #E2E8F0;           /* slate-200 */
+    --panel: #F8FAFC;          /* slate-50 */
+    --white: #FFFFFF;
+    --ok: #0D9488;             /* teal-600 for "what worked" */
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #6B7280; }
+  body { font-family: "Inter", system-ui, sans-serif; color: var(--ink); }
+
+  /* --- the A3 landscape page --- */
+  .page {
+    position: relative;
+    width: 420mm;
+    height: 297mm;
+    background: var(--white);
+    padding: 14mm 16mm;
+    margin: 8mm auto;          /* screen only; print resets below */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 4mm 16mm rgba(15,23,42,.25);  /* screen only */
+  }
+
+  /* ---------- running header band ---------- */
+  .band {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 5mm;
+    border-bottom: 0.6mm solid var(--hair);
+  }
+  .brand { display: flex; align-items: center; gap: 3.5mm; }
+  .logo {
+    width: 11mm; height: 11mm; border-radius: 2.6mm;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 70%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1mm 3mm rgba(79,70,229,.35);
+  }
+  .logo svg { width: 6.6mm; height: 6.6mm; color: #fff; }
+  .brand-name { font-family: "Space Grotesk"; font-weight: 700; font-size: 19pt; letter-spacing: .5pt; line-height: 1; }
+  .brand-sub { font-size: 8.5pt; color: var(--muted); margin-top: 1mm; }
+  .band-meta { font-size: 9.5pt; color: var(--muted); text-align: right; font-weight: 500; }
+  .band-meta b { color: var(--ink); font-weight: 600; }
+  .pageno {
+    font-family: "Space Grotesk"; font-weight: 600; font-size: 12pt;
+    color: var(--primary); margin-left: 6mm; white-space: nowrap;
+  }
+
+  /* ---------- footer ---------- */
+  .foot {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 4mm; margin-top: auto;
+    border-top: 0.6mm solid var(--hair);
+    font-size: 8.5pt; color: var(--muted);
+  }
+  .foot b { color: var(--primary); font-weight: 600; }
+  .foot .mono { font-family: "JetBrains Mono"; }
+
+  /* ---------- main content area ---------- */
+  main { flex: 1; display: flex; flex-direction: column; padding-top: 7mm; min-height: 0; }
+
+  /* ---------- shared section header ---------- */
+  .sec-h { display: flex; align-items: center; gap: 3mm; margin-bottom: 3.5mm; }
+  .sec-ic {
+    width: 8.5mm; height: 8.5mm; border-radius: 2mm; flex: none;
+    background: var(--primary-soft); color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sec-ic svg { width: 5mm; height: 5mm; }
+  .sec-t { font-family: "Space Grotesk"; font-weight: 700; font-size: 17pt; color: var(--ink); }
+  .sec-t small { display:block; font-family:"Inter"; font-weight:500; font-size:9.5pt; color:var(--muted); margin-top:.6mm; letter-spacing:0; }
+
+  .ic { width: 5mm; height: 5mm; flex: none; }
+
+  /* ---------- utility ---------- */
+  .grid { display: grid; gap: 8mm; }
+  .panel-card { background: var(--panel); border: 0.5mm solid var(--hair); border-radius: 3mm; padding: 6mm; }
+
+  /* ============================================================
+     PAGE 1 — WHAT & WHY
+     ============================================================ */
+  .p1-title { margin-top: 4mm; }
+  .p1-title h1 {
+    font-family: "Space Grotesk"; font-weight: 700; font-size: 62pt; line-height: .96;
+    margin: 0; letter-spacing: -1pt;
+    background: linear-gradient(100deg, var(--primary-deep), var(--primary) 55%, var(--accent));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .p1-title .expand { font-family:"Space Grotesk"; font-weight: 500; font-size: 19pt; color: var(--ink); margin-top: 2mm; }
+  .p1-title .members { font-size: 11pt; color: var(--muted); margin-top: 3mm; }
+  .p1-title .members b { color: var(--ink); font-weight: 600; }
+  .p1-title .members .grp { color: var(--primary); font-weight: 600; }
+
+  .hero {
+    margin: 8mm 0; padding: 7mm 8mm; border-radius: 4mm;
+    background: linear-gradient(110deg, var(--primary-soft), #fff 90%);
+    border-left: 1.6mm solid var(--primary);
+  }
+  .hero p { margin: 0; font-family:"Space Grotesk"; font-weight: 600; font-size: 24pt; line-height: 1.18; color: var(--ink); }
+  .hero .accent { color: var(--primary); }
+
+  .p1-mid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 9mm; align-items: stretch; }
+  .abstract h3, .col-h { font-family:"Space Grotesk"; font-weight: 600; font-size: 11pt; color: var(--primary); text-transform: uppercase; letter-spacing: 1.2pt; margin: 0 0 3mm; }
+  .abstract p { margin: 0; font-size: 12pt; line-height: 1.55; color: #1e293b; }
+
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .chip { background: var(--white); border: 0.5mm solid var(--hair); border-radius: 3mm; padding: 4.5mm 5mm; }
+  .chip .n { font-family:"Space Grotesk"; font-weight: 700; font-size: 26pt; color: var(--primary); line-height: 1; }
+  .chip .l { font-size: 9.5pt; color: var(--muted); margin-top: 1.5mm; }
+
+  .p1-bot { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm; margin-top: 8mm; }
+  .plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3.5mm; }
+  .plist li { display: flex; gap: 3mm; align-items: flex-start; font-size: 11pt; line-height: 1.4; }
+  .plist .pic { width: 7mm; height: 7mm; border-radius: 1.8mm; flex: none; display:flex; align-items:center; justify-content:center; background: var(--accent-soft); color: #0e7490; }
+  .plist .pic svg { width: 4.2mm; height: 4.2mm; }
+  .plist b { font-weight: 600; }
+  .qlist { counter-reset: q; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3.5mm; }
+  .qlist li { display: flex; gap: 3mm; align-items: flex-start; font-size: 11pt; line-height: 1.4; }
+  .qlist li::before {
+    counter-increment: q; content: counter(q);
+    width: 7mm; height: 7mm; flex: none; border-radius: 50%;
+    background: var(--primary); color: #fff; font-family:"Space Grotesk"; font-weight: 700; font-size: 10pt;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ============================================================
+     PAGE 2 — HOW (architecture centerpiece)
+     ============================================================ */
+  .p2-body { display: grid; grid-template-columns: 1.85fr 1fr; gap: 9mm; flex: 1; min-height: 0; }
+  .arch-wrap { display: flex; flex-direction: column; }
+
+  .arch { display: flex; flex-direction: column; gap: 0; }
+  .tier-label { font-family:"Space Grotesk"; font-weight: 600; font-size: 9pt; text-transform: uppercase; letter-spacing: 1.4pt; color: var(--muted); margin-bottom: 2.5mm; }
+
+  .pills { display: flex; gap: 4mm; }
+  .pill {
+    flex: 1; display: flex; align-items: center; gap: 2.6mm; justify-content: center;
+    background: var(--white); border: 0.6mm solid var(--hair); border-radius: 2.6mm;
+    padding: 4mm 3mm; font-weight: 600; font-size: 11pt;
+  }
+  .pill svg { width: 5mm; height: 5mm; color: var(--primary); }
+
+  .seam { display: flex; align-items: center; justify-content: center; gap: 3mm; padding: 3mm 0; }
+  .seam-line { flex: 1; height: 0; border-top: 0.5mm dashed #cbd5e1; }
+  .seam-badge {
+    font-family:"JetBrains Mono"; font-size: 8pt; font-weight: 500;
+    color: var(--primary-deep); background: var(--primary-soft);
+    border: 0.4mm solid #c7d2fe; border-radius: 10mm; padding: 1.4mm 3.5mm; white-space: nowrap;
+  }
+  .seam-badge.multi { color: var(--ink); background: var(--panel); border-color: var(--hair); }
+
+  .core {
+    position: relative; background: linear-gradient(125deg, #fff, var(--primary-soft));
+    border: 0.8mm solid var(--primary); border-radius: 3.5mm; padding: 6mm 6mm 5.5mm;
+    box-shadow: 0 2mm 7mm rgba(79,70,229,.13);
+  }
+  .core-top { display: flex; align-items: center; gap: 3mm; margin-bottom: 4mm; }
+  .core-top .ci { width: 9mm; height: 9mm; border-radius: 2.2mm; background: var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; }
+  .core-top .ci svg { width: 5.4mm; height: 5.4mm; }
+  .core-top h3 { font-family:"Space Grotesk"; font-weight: 700; font-size: 15pt; margin: 0; }
+  .core-top .root { margin-left: auto; font-family:"JetBrains Mono"; font-size: 8.5pt; color: var(--muted); }
+  .core-top .root b { color: var(--primary-deep); }
+  .core-flow { display: flex; align-items: center; gap: 3mm; margin-bottom: 4mm; }
+  .flow-box { background: #fff; border: 0.5mm solid #c7d2fe; border-radius: 2.2mm; padding: 3mm 4mm; font-weight: 600; font-size: 10.5pt; }
+  .flow-box.accent { border-color: var(--accent); color: var(--primary-deep); }
+  .flow-arrow { color: var(--accent); display:flex; }
+  .flow-arrow svg { width: 5mm; height: 5mm; }
+  .core-chips { display: flex; gap: 3mm; }
+  .core-chips span { font-size: 9pt; color: var(--muted); background: #fff; border: 0.4mm solid var(--hair); border-radius: 10mm; padding: 1.4mm 3.2mm; font-family:"JetBrains Mono"; }
+
+  .caps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4mm; }
+  .cap {
+    background: var(--white); border: 0.6mm solid var(--hair); border-radius: 2.6mm;
+    padding: 4mm 3mm; text-align: center; border-top: 1.4mm solid var(--primary);
+  }
+  .cap svg { width: 6mm; height: 6mm; color: var(--primary); }
+  .cap .ct { font-weight: 700; font-size: 11pt; margin-top: 2mm; font-family:"Space Grotesk"; }
+  .cap .cs { font-size: 8.5pt; color: var(--muted); margin-top: .8mm; line-height: 1.25; }
+
+  .dataflow { margin-top: 5mm; background: var(--panel); border: 0.5mm solid var(--hair); border-radius: 3mm; padding: 4.5mm 5mm; }
+  .dataflow .col-h { margin-bottom: 3mm; }
+  .df-steps { display: flex; align-items: center; gap: 2mm; flex-wrap: nowrap; }
+  .df-steps .step { font-size: 9pt; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .df-steps .step.k { color: var(--primary); }
+  .df-steps .a { color: var(--accent); font-weight: 700; }
+
+  /* right rail: design decisions */
+  .rail { display: flex; flex-direction: column; }
+  .dd { display: flex; flex-direction: column; gap: 3.5mm; }
+  .dd-card { display: flex; gap: 3mm; align-items: flex-start; background: var(--white); border: 0.5mm solid var(--hair); border-left: 1.2mm solid var(--primary); border-radius: 2.4mm; padding: 3.5mm 4mm; }
+  .dd-card .di { width: 7mm; height: 7mm; flex: none; border-radius: 1.8mm; background: var(--primary-soft); color: var(--primary); display:flex; align-items:center; justify-content:center; }
+  .dd-card .di svg { width: 4.2mm; height: 4.2mm; }
+  .dd-card .dt { font-weight: 700; font-size: 10.5pt; }
+  .dd-card .ds { font-size: 9pt; color: var(--muted); line-height: 1.35; margin-top: .6mm; }
+
+  .stack { margin-top: 5mm; }
+  .stack .col-h { margin-bottom: 3mm; }
+  .stack-chips { display: flex; flex-wrap: wrap; gap: 2.5mm; }
+  .tag { font-family:"JetBrains Mono"; font-size: 8.5pt; color: var(--ink); background: var(--white); border: 0.5mm solid var(--hair); border-radius: 1.8mm; padding: 1.6mm 3mm; }
+  .tag.k { background: var(--primary-soft); border-color: #c7d2fe; color: var(--primary-deep); }
+
+  /* ============================================================
+     PAGE 3 — RESULTS & NEXT
+     ============================================================ */
+  .p3-top { display: grid; grid-template-columns: 1.4fr 1fr; gap: 9mm; }
+  .demo .col-h { margin-bottom: 4mm; }
+  .demo-stage { display: flex; align-items: center; gap: 5mm; }
+
+  .phone {
+    width: 78mm; flex: none; background: var(--ink); border-radius: 7mm; padding: 3mm;
+    box-shadow: 0 3mm 10mm rgba(15,23,42,.25);
+  }
+  .phone-screen { background: #f1f5f9; border-radius: 4.5mm; overflow: hidden; }
+  .phone-bar { background: var(--white); padding: 3mm 4mm; display: flex; align-items: center; gap: 2.6mm; border-bottom: 0.5mm solid var(--hair); }
+  .phone-bar .av { width: 7mm; height: 7mm; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--primary-deep)); display:flex; align-items:center; justify-content:center; }
+  .phone-bar .av svg { width: 4mm; height: 4mm; color: #fff; }
+  .phone-bar .nm { font-weight: 700; font-size: 10pt; }
+  .phone-bar .st { font-size: 7.5pt; color: var(--ok); }
+  .phone-bar .tg { margin-left: auto; font-size: 7.5pt; color: var(--muted); font-family:"JetBrains Mono"; }
+  .chat { padding: 4mm; display: flex; flex-direction: column; gap: 3mm; }
+  .bub { max-width: 84%; padding: 3mm 3.6mm; border-radius: 3.2mm; font-size: 9.5pt; line-height: 1.4; }
+  .bub.me { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 1mm; }
+  .bub.ar { align-self: flex-start; background: var(--white); border: 0.5mm solid var(--hair); border-bottom-left-radius: 1mm; }
+  .toolcall { display: flex; align-items: center; gap: 2mm; font-family:"JetBrains Mono"; font-size: 8pt; color: var(--primary-deep); background: var(--primary-soft); border-radius: 1.6mm; padding: 1.6mm 2.4mm; margin-bottom: 2mm; }
+  .toolcall svg { width: 3.4mm; height: 3.4mm; }
+
+  .arrow-mid { display: flex; flex-direction: column; align-items: center; color: var(--accent); gap: 1.5mm; }
+  .arrow-mid svg { width: 9mm; height: 9mm; }
+  .arrow-mid span { font-size: 8pt; font-weight: 600; color: var(--muted); writing-mode: vertical-rl; }
+
+  .gcal { flex: 1; background: var(--white); border: 0.6mm solid var(--hair); border-radius: 3.5mm; overflow: hidden; box-shadow: 0 2mm 7mm rgba(15,23,42,.08); }
+  .gcal-h { background: var(--panel); padding: 3mm 4mm; display: flex; align-items: center; gap: 2.4mm; border-bottom: 0.5mm solid var(--hair); font-weight: 600; font-size: 9.5pt; }
+  .gcal-h svg { width: 4.6mm; height: 4.6mm; color: var(--primary); }
+  .gcal-h .day { margin-left: auto; font-size: 8pt; color: var(--muted); }
+  .gcal-body { padding: 4mm; position: relative; }
+  .gcal-line { display: flex; gap: 3mm; font-size: 8pt; color: var(--muted); margin-bottom: 2mm; align-items: center; }
+  .gcal-line .hr { width: 12mm; flex: none; font-family:"JetBrains Mono"; }
+  .gcal-line .rule { flex: 1; height: 0; border-top: 0.4mm solid var(--hair); }
+  .gcal-event { margin: 1mm 0 1mm 15mm; background: var(--primary-soft); border-left: 1.4mm solid var(--primary); border-radius: 1.8mm; padding: 2.6mm 3mm; }
+  .gcal-event .et { font-weight: 700; font-size: 9.5pt; color: var(--primary-deep); }
+  .gcal-event .es { font-size: 8pt; color: var(--muted); margin-top: .6mm; }
+
+  .capgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; align-content: start; }
+  .capg { display: flex; align-items: center; gap: 2.8mm; background: var(--white); border: 0.5mm solid var(--hair); border-radius: 2.2mm; padding: 3mm 3.4mm; }
+  .capg svg { width: 5mm; height: 5mm; color: var(--primary); flex: none; }
+  .capg .cn { font-family:"Space Grotesk"; font-weight: 700; font-size: 11pt; }
+  .capg .cl { font-size: 8.5pt; color: var(--muted); }
+
+  .qband { display: flex; gap: 3mm; margin: 7mm 0; }
+  .qband .q { flex: 1; display: flex; align-items: center; gap: 2.6mm; background: var(--panel); border: 0.5mm solid var(--hair); border-radius: 2.4mm; padding: 3.4mm 3.6mm; }
+  .qband .q svg { width: 5mm; height: 5mm; color: var(--primary); flex: none; }
+  .qband .q span { font-size: 9.5pt; font-weight: 600; line-height: 1.25; }
+
+  .p3-bot { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm; }
+  .wl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3mm; }
+  .wl li { display: flex; gap: 3mm; align-items: flex-start; font-size: 10.5pt; line-height: 1.4; }
+  .wl .wi { width: 6.5mm; height: 6.5mm; flex: none; border-radius: 50%; display:flex; align-items:center; justify-content:center; }
+  .wl .wi svg { width: 4mm; height: 4mm; }
+  .wl.good .wi { background: #ccfbf1; color: var(--ok); }
+  .wl.next .wi { background: var(--primary-soft); color: var(--primary); }
+  .wl b { font-weight: 600; }
+
+  /* ============================================================
+     PRINT
+     ============================================================ */
+  @page { size: 420mm 297mm; margin: 0; }
+  @media print {
+    html, body { background: #fff; }
+    .page { margin: 0; box-shadow: none; page-break-after: always; }
+    .page:last-child { page-break-after: auto; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ ICON SPRITE ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="base" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></g>
+  </defs>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.94 14.06A2 2 0 0 0 8.5 12.6L2.4 11a.5.5 0 0 1 0-.96l6.1-1.58A2 2 0 0 0 9.94 7L11.5.9a.5.5 0 0 1 .96 0L14.06 7a2 2 0 0 0 1.44 1.44l6.1 1.58a.5.5 0 0 1 0 .96L15.5 12.6a2 2 0 0 0-1.44 1.44L12.46 20a.5.5 0 0 1-.96 0z"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 12.18-9.17 4.16a2 2 0 0 1-1.66 0L2 12.18"/><path d="m22 17.18-9.17 4.16a2 2 0 0 1-1.66 0L2 17.18"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></symbol>
+  <symbol id="i-puzzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1-.474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L7.66 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 9.66a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1 .474-1.68z"/></symbol>
+  <symbol id="i-recover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="i-checksq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+</svg>
+
+<!-- ============================================================
+     PAGE 1 — WHAT & WHY
+     ============================================================ -->
+<section class="page" id="page1">
+  <header class="band">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></div>
+      <div>
+        <div class="brand-name">ARIA</div>
+        <div class="brand-sub">Autonomous Reasoning &amp; Intelligent Assistant</div>
+      </div>
+    </div>
+    <div class="band-meta">Generative AI &amp; LLM Based Systems · TU Wien 2026<br/><b>Group XX</b> · Poster Session</div>
+    <div class="pageno">01 / 03</div>
+  </header>
+
+  <main>
+    <div class="p1-title">
+      <h1>Talk to your life.<br/>ARIA does the rest.</h1>
+      <div class="expand">A self-hosted personal manager powered by LLMs.</div>
+      <div class="members"><span class="grp">Group XX</span> &nbsp;·&nbsp; <b>Michael Bösch</b> &nbsp;·&nbsp; <b>Gabriel Natter</b> &nbsp;·&nbsp; <b>Elias Grabherr</b></div>
+    </div>
+
+    <div class="hero">
+      <p>One natural-language message, <span class="accent">from any device</span>, and an LLM agent organizes your tasks, notes, calendar, and email, locally and privately.</p>
+    </div>
+
+    <div class="p1-mid">
+      <div class="abstract">
+        <h3>Abstract</h3>
+        <p>ARIA turns natural language into organized action. Tell it what you need in plain
+        English or German, from a terminal, Telegram, or the web, and an LLM agent reads your
+        intent and manages your tasks, notes, calendar, and email in a local, persistent
+        knowledge base. It also runs itself: scheduled agent turns deliver daily briefings and
+        weekly reviews. Every part, channels, tools, providers, connectors, follows a small set
+        of Protocols, so the system is modular by construction and built to be extended.</p>
+      </div>
+      <div class="chips">
+        <div class="chip"><div class="n">30</div><div class="l">agent tools, 8 categories</div></div>
+        <div class="chip"><div class="n">3</div><div class="l">channels: terminal · Telegram · web</div></div>
+        <div class="chip"><div class="n">2</div><div class="l">LLM providers, pluggable</div></div>
+        <div class="chip"><div class="n">100%</div><div class="l">local, your data stays yours</div></div>
+      </div>
+    </div>
+
+    <div class="p1-bot">
+      <div>
+        <div class="col-h">Initial situation — the problem</div>
+        <ul class="plist">
+          <li><span class="pic"><svg><use href="#i-layers"/></svg></span><div><b>Fragmented.</b> Tasks, notes, calendar and email live in separate, siloed apps.</div></li>
+          <li><span class="pic"><svg><use href="#i-msg"/></svg></span><div><b>Click-heavy.</b> Managing them means filling forms, not simply saying what you want.</div></li>
+          <li><span class="pic"><svg><use href="#i-shield"/></svg></span><div><b>Not private.</b> Cloud assistants put your personal data in someone else's hands.</div></li>
+          <li><span class="pic"><svg><use href="#i-bell"/></svg></span><div><b>Reactive only.</b> They wait to be asked instead of working in the background.</div></li>
+        </ul>
+      </div>
+      <div>
+        <div class="col-h">Questions we set out to answer</div>
+        <ul class="qlist">
+          <li>Can one LLM agent manage real personal data reliably enough to trust?</li>
+          <li>Can it be self-hosted and private, with data staying on your own machine?</li>
+          <li>Can it be modular, so new channels, tools and connectors plug in without touching the core?</li>
+          <li>Can it act proactively on a schedule, without write-access risk?</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>ARIA · <b>Autonomous Reasoning &amp; Intelligent Assistant</b></span>
+    <span>Self-hosted · MIT · <span class="mono">github.com/CodedbyEli/aria</span></span>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PAGE 2 — HOW (architecture centerpiece)
+     ============================================================ -->
+<section class="page" id="page2">
+  <header class="band">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></div>
+      <div>
+        <div class="brand-name">ARIA</div>
+        <div class="brand-sub">Autonomous Reasoning &amp; Intelligent Assistant</div>
+      </div>
+    </div>
+    <div class="band-meta">Generative AI &amp; LLM Based Systems · TU Wien 2026<br/><b>Group XX</b> · Poster Session</div>
+    <div class="pageno">02 / 03</div>
+  </header>
+
+  <main>
+    <div class="sec-h">
+      <div class="sec-ic"><svg><use href="#i-share"/></svg></div>
+      <div class="sec-t">Approach — one agent core, everything else plugs in
+        <small>A layered, Protocol-based design. The core never imports a concrete tool, provider or channel.</small>
+      </div>
+    </div>
+
+    <div class="p2-body">
+      <!-- LEFT: architecture diagram (the centerpiece) -->
+      <div class="arch-wrap">
+        <div class="arch">
+          <div class="tier-label">User interfaces — Channels</div>
+          <div class="pills">
+            <div class="pill"><svg><use href="#i-terminal"/></svg>Terminal REPL</div>
+            <div class="pill"><svg><use href="#i-send"/></svg>Telegram</div>
+            <div class="pill"><svg><use href="#i-globe"/></svg>Web app · SSE</div>
+          </div>
+
+          <div class="seam">
+            <span class="seam-line"></span>
+            <span class="seam-badge">Channel Protocol · AgentEvent stream</span>
+            <span class="seam-line"></span>
+          </div>
+
+          <div class="core">
+            <div class="core-top">
+              <div class="ci"><svg><use href="#i-cpu"/></svg></div>
+              <h3>Agent core</h3>
+              <div class="root">wired in <b>app.py</b> · dependency injection</div>
+            </div>
+            <div class="core-flow">
+              <span class="flow-box">run_turn()</span>
+              <span class="flow-arrow"><svg><use href="#i-arrow"/></svg></span>
+              <span class="flow-box accent">AgentEvent stream</span>
+              <span class="flow-arrow"><svg><use href="#i-arrow"/></svg></span>
+              <span class="flow-box">tool dispatch</span>
+            </div>
+            <div class="core-chips">
+              <span>conversation state</span>
+              <span>prompt assembly</span>
+              <span>history compaction</span>
+              <span>permissions</span>
+            </div>
+          </div>
+
+          <div class="seam">
+            <span class="seam-line"></span>
+            <span class="seam-badge multi">Provider · Tool · Store Protocols</span>
+            <span class="seam-line"></span>
+          </div>
+
+          <div class="tier-label">Capabilities — swappable behind Protocols</div>
+          <div class="caps">
+            <div class="cap"><svg><use href="#i-box"/></svg><div class="ct">Providers</div><div class="cs">Anthropic · OpenAI-compatible</div></div>
+            <div class="cap"><svg><use href="#i-wrench"/></svg><div class="ct">Tools · 30</div><div class="cs">8 categories</div></div>
+            <div class="cap"><svg><use href="#i-db"/></svg><div class="ct">Storage</div><div class="cs">SQLite · aiosqlite</div></div>
+            <div class="cap"><svg><use href="#i-link"/></svg><div class="ct">Connectors</div><div class="cs">Gmail · Google Cal</div></div>
+            <div class="cap"><svg><use href="#i-clock"/></svg><div class="ct">Scheduler</div><div class="cs">briefings · reviews</div></div>
+          </div>
+        </div>
+
+        <div class="dataflow">
+          <div class="col-h">One agent turn</div>
+          <div class="df-steps">
+            <span class="step">User message</span><span class="a">→</span>
+            <span class="step k">run_turn()</span><span class="a">→</span>
+            <span class="step">LLM</span><span class="a">→</span>
+            <span class="step k">AgentEvent stream</span><span class="a">→</span>
+            <span class="step">tool dispatch</span><span class="a">→</span>
+            <span class="step">store / connector / files</span><span class="a">→</span>
+            <span class="step k">result back to LLM</span><span class="a">→</span>
+            <span class="step">rendered by channel</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: design decisions -->
+      <div class="rail">
+        <div class="col-h">Key design decisions</div>
+        <div class="dd">
+          <div class="dd-card"><span class="di"><svg><use href="#i-puzzle"/></svg></span><div><div class="dt">Protocols + one composition root</div><div class="ds">Core is fully decoupled; a new tool, channel or provider is a contained change.</div></div></div>
+          <div class="dd-card"><span class="di"><svg><use href="#i-recover"/></svg></span><div><div class="dt">Tool errors as LLM input</div><div class="ds">Failures are fed back, not raised, so the agent recovers instead of crashing.</div></div></div>
+          <div class="dd-card"><span class="di"><svg><use href="#i-shield-check"/></svg></span><div><div class="dt">Read-only scheduler agent</div><div class="ds">Background jobs run sandboxed to read-only tools. Autonomy without write risk.</div></div></div>
+          <div class="dd-card"><span class="di"><svg><use href="#i-scissors"/></svg></span><div><div class="dt">History auto-compaction</div><div class="ds">A pure heuristic keeps long conversations inside the context budget.</div></div></div>
+          <div class="dd-card"><span class="di"><svg><use href="#i-key"/></svg></span><div><div class="dt">Secrets env-first</div><div class="ds">API keys never live in config files. Optional 0600 local secrets store.</div></div></div>
+        </div>
+
+        <div class="stack">
+          <div class="col-h">Models &amp; stack</div>
+          <div class="stack-chips">
+            <span class="tag k">Python 3.13</span>
+            <span class="tag k">Anthropic</span>
+            <span class="tag k">OpenAI</span>
+            <span class="tag">FastAPI · SSE</span>
+            <span class="tag">APScheduler</span>
+            <span class="tag">aiosqlite</span>
+            <span class="tag">prompt_toolkit</span>
+            <span class="tag">python-telegram-bot</span>
+            <span class="tag">ruff</span>
+            <span class="tag">mypy strict</span>
+            <span class="tag">pytest</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>ARIA · <b>Layered, Protocol-based architecture</b></span>
+    <span>4 Protocols: Provider · Tool · Store · Channel</span>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PAGE 3 — RESULTS & NEXT
+     ============================================================ -->
+<section class="page" id="page3">
+  <header class="band">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></div>
+      <div>
+        <div class="brand-name">ARIA</div>
+        <div class="brand-sub">Autonomous Reasoning &amp; Intelligent Assistant</div>
+      </div>
+    </div>
+    <div class="band-meta">Generative AI &amp; LLM Based Systems · TU Wien 2026<br/><b>Group XX</b> · Poster Session</div>
+    <div class="pageno">03 / 03</div>
+  </header>
+
+  <main>
+    <div class="sec-h">
+      <div class="sec-ic"><svg><use href="#i-zap"/></svg></div>
+      <div class="sec-t">Results &amp; demo — natural language in, real action out
+        <small>What the proof-of-concept does today, across terminal, Telegram and the web.</small>
+      </div>
+    </div>
+
+    <div class="p3-top">
+      <!-- demo flow -->
+      <div class="demo">
+        <div class="col-h">Example: a calendar event, in one sentence</div>
+        <div class="demo-stage">
+          <div class="phone">
+            <div class="phone-screen">
+              <div class="phone-bar">
+                <div class="av"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg></div>
+                <div><div class="nm">ARIA</div><div class="st">online</div></div>
+                <div class="tg">Telegram</div>
+              </div>
+              <div class="chat">
+                <div class="bub me">Add lunch with Anna next Monday at 12:00</div>
+                <div class="bub ar">
+                  <div class="toolcall"><svg><use href="#i-calendar"/></svg>create_google_event</div>
+                  Done. I added <b>“Lunch with Anna”</b> on Mon, 15 Jun, 12:00–13:00 to your Google Calendar.
+                </div>
+                <div class="bub me">Thanks! Remind me the morning of.</div>
+                <div class="bub ar">
+                  <div class="toolcall"><svg><use href="#i-checksq"/></svg>create_task</div>
+                  Set. You'll see it in Monday's daily briefing.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="arrow-mid"><svg><use href="#i-arrow"/></svg><span>creates</span></div>
+
+          <div class="gcal">
+            <div class="gcal-h"><svg><use href="#i-calendar"/></svg>Google Calendar<span class="day">Mon 15 Jun</span></div>
+            <div class="gcal-body">
+              <div class="gcal-line"><span class="hr">11:00</span><span class="rule"></span></div>
+              <div class="gcal-event"><div class="et">Lunch with Anna</div><div class="es">12:00 – 13:00 · added by ARIA</div></div>
+              <div class="gcal-line"><span class="hr">13:00</span><span class="rule"></span></div>
+              <div class="gcal-line"><span class="hr">14:00</span><span class="rule"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- capabilities -->
+      <div class="caps-col">
+        <div class="col-h">30 tools across 8 categories</div>
+        <div class="capgrid">
+          <div class="capg"><svg><use href="#i-checksq"/></svg><div><span class="cn">4</span> <span class="cl">Tasks</span></div></div>
+          <div class="capg"><svg><use href="#i-note"/></svg><div><span class="cn">5</span> <span class="cl">Notes + search</span></div></div>
+          <div class="capg"><svg><use href="#i-calendar"/></svg><div><span class="cn">3</span> <span class="cl">Calendar</span></div></div>
+          <div class="capg"><svg><use href="#i-mail"/></svg><div><span class="cn">5</span> <span class="cl">Gmail</span></div></div>
+          <div class="capg"><svg><use href="#i-globe"/></svg><div><span class="cn">3</span> <span class="cl">Google Cal</span></div></div>
+          <div class="capg"><svg><use href="#i-spark"/></svg><div><span class="cn">2</span> <span class="cl">Memory</span></div></div>
+          <div class="capg"><svg><use href="#i-folder"/></svg><div><span class="cn">7</span> <span class="cl">File ops</span></div></div>
+          <div class="capg"><svg><use href="#i-terminal"/></svg><div><span class="cn">1</span> <span class="cl">Shell</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- quality band -->
+    <div class="qband">
+      <div class="q"><svg><use href="#i-shield-check"/></svg><span>Strictly type-checked · CI: ruff + mypy + pytest</span></div>
+      <div class="q"><svg><use href="#i-db"/></svg><span>Runs fully local · SQLite on your machine</span></div>
+      <div class="q"><svg><use href="#i-puzzle"/></svg><span>Modular by Protocol · extend without core edits</span></div>
+      <div class="q"><svg><use href="#i-globe"/></svg><span>Installable PWA · use from any device</span></div>
+    </div>
+
+    <!-- learnings & next -->
+    <div class="p3-bot">
+      <div>
+        <div class="col-h">What worked</div>
+        <ul class="wl good">
+          <li><span class="wi"><svg><use href="#i-check"/></svg></span><div><b>Decoupled by design.</b> Channels, tools and connectors were added without touching the agent loop.</div></li>
+          <li><span class="wi"><svg><use href="#i-check"/></svg></span><div><b>Resilient agent.</b> Treating tool failures as model input let ARIA recover mid-turn.</div></li>
+          <li><span class="wi"><svg><use href="#i-check"/></svg></span><div><b>Confidence to move fast.</b> A test suite larger than the source made refactoring safe.</div></li>
+        </ul>
+      </div>
+      <div>
+        <div class="col-h">Limitations &amp; what's next</div>
+        <ul class="wl next">
+          <li><span class="wi"><svg><use href="#i-arrow"/></svg></span><div><b>Speak MCP.</b> Consume any Model Context Protocol server (Notion, Linear, Slack) through the existing Tool Protocol, no per-service glue.</div></li>
+          <li><span class="wi"><svg><use href="#i-arrow"/></svg></span><div><b>Local semantic memory.</b> sqlite-vec vector search over notes and email, in the same SQLite file, no cloud.</div></li>
+          <li><span class="wi"><svg><use href="#i-arrow"/></svg></span><div><b>ARIA-bench &amp; safer agency.</b> A reproducible tool-calling benchmark in CI, plus confirmation gates against prompt-injection.</div></li>
+          <li><span class="wi"><svg><use href="#i-arrow"/></svg></span><div><b>Honest gaps.</b> Community modules (Phase E) unshipped, scheduler is UTC-only, Google needs manual OAuth.</div></li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>ARIA · <b>Current status</b> — a working, self-hosted LLM personal manager</span>
+    <span>Self-hosted · MIT · <span class="mono">github.com/CodedbyEli/aria</span></span>
+  </footer>
+</section>
+
+</body>
+</html>
