@@ -53,9 +53,9 @@
   .sec .sub { font-size: 9.5pt; color: var(--muted); margin: 1.5mm 0 0 9mm; }
   .rule { width: 26mm; height: 1mm; background: var(--primary); border-radius: 1mm; margin-top: 3mm; }
 
-  .eyebrow { font-family: "JetBrains Mono"; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 1pt; color: var(--faint); margin-bottom: 3mm; }
+  .eyebrow { font-family: "JetBrains Mono"; font-size: 9pt; text-transform: uppercase; letter-spacing: 1pt; color: var(--muted); margin-bottom: 3mm; }
   .ic { width: 5mm; height: 5mm; flex: none; }
-  .rail-h { font-family: "Space Grotesk"; font-weight: 600; font-size: 11pt; color: var(--primary); text-transform: uppercase; letter-spacing: 1pt; margin: 0 0 4.5mm; }
+  .rail-h { font-family: "Space Grotesk"; font-weight: 600; font-size: 11.5pt; color: var(--primary); text-transform: uppercase; letter-spacing: 1pt; margin: 0 0 7mm; }
 
   /* ============================================================ PAGE 1 ============================================================ */
   .title { margin-top: 4mm; }
@@ -96,43 +96,44 @@
   .pull p { font-family: "Space Grotesk"; font-weight: 500; font-size: 13.5pt; color: var(--ink); margin: 0; line-height: 1.3; }
 
   /* ============================================================ PAGE 2 ============================================================ */
-  .arch { background-color: #fff; background-image: radial-gradient(var(--hair) .35mm, transparent .35mm); background-size: 5mm 5mm; border: 0.5mm solid var(--hair); border-radius: var(--r); padding: 8mm; }
-  .tier-label { font-family: "JetBrains Mono"; font-size: 8.5pt; letter-spacing: .8pt; text-transform: uppercase; color: var(--faint); margin-bottom: 3.5mm; }
+  .arch { background-color: #fff; border: 0.5mm solid var(--hair); border-radius: var(--r); padding: 8mm; margin-bottom: 9mm; }
+  .tier-label { font-family: "JetBrains Mono"; font-size: 9.5pt; letter-spacing: .8pt; text-transform: uppercase; color: var(--muted); margin-bottom: 3.5mm; }
   .nodes { display: flex; gap: 4mm; }
   .node { flex: 1; display: flex; align-items: center; gap: 3mm; padding: 5.5mm; border-radius: var(--r); }
   .node svg { width: 5.6mm; height: 5.6mm; flex: none; color: var(--primary); }
   .node .nt { font-weight: 600; font-size: 11pt; color: var(--ink); line-height: 1.1; }
-  .node .role { display: block; font-weight: 400; font-size: 8pt; color: var(--muted); margin-top: .8mm; }
+  .node .role { display: block; font-weight: 400; font-size: 9pt; color: var(--muted); margin-top: .8mm; }
   .node.ch { background: var(--i50); }
   .node.cap { background: #fff; border: 0.5mm solid var(--hair); flex-direction: column; align-items: flex-start; gap: 2mm; text-align: left; }
 
   .core { background: var(--i100); border: 0.8mm solid var(--primary); border-radius: var(--r); padding: 6mm; box-shadow: var(--lift); }
   .core .ct { font-family: "Space Grotesk"; font-weight: 700; font-size: 14pt; color: var(--primary-deep); display: flex; align-items: center; gap: 3mm; }
   .core .ct svg { width: 6mm; height: 6mm; color: var(--primary-deep); }
-  .core .ct .root { margin-left: auto; font-family: "JetBrains Mono"; font-size: 8.5pt; font-weight: 400; color: var(--muted); }
+  .core .ct .root { margin-left: auto; font-family: "JetBrains Mono"; font-size: 9pt; font-weight: 400; color: var(--muted); }
   .core .seq { font-size: 11pt; color: var(--ink); margin-top: 3mm; font-weight: 600; }
   .core .seq .ar { color: var(--flow); font-weight: 700; }
-  .core .resp { font-size: 9pt; color: var(--muted); margin-top: 2mm; }
+  .core .resp { font-size: 10pt; color: var(--muted); margin-top: 2mm; }
 
   .conn { display: flex; align-items: center; justify-content: center; gap: 3mm; padding: 3.2mm 0; }
   .conn svg { width: 6mm; height: 6mm; color: var(--flow); flex: none; }
-  .conn .lbl { font-family: "JetBrains Mono"; font-size: 8.5pt; color: var(--primary-deep); }
+  .conn .lbl { font-family: "JetBrains Mono"; font-size: 9.5pt; color: var(--primary-deep); }
 
   .legend { display: flex; gap: 8mm; margin-top: 4mm; padding-top: 4mm; border-top: 0.5mm solid var(--hair); }
-  .legend span { display: flex; align-items: center; gap: 2mm; font-size: 8.5pt; color: var(--muted); }
+  .legend span { display: flex; align-items: center; gap: 2mm; font-size: 9.5pt; color: var(--muted); }
   .legend svg { width: 5mm; height: 5mm; color: var(--flow); }
   .legend .sw { width: 5mm; height: 3.4mm; background: var(--i100); border: 0.6mm solid var(--primary); border-radius: 1mm; flex: none; }
 
   /* lower: agent turn (horizontal stepper) beside the stack */
-  .p2-lower { display: grid; grid-template-columns: 1.7fr 1fr; gap: 14mm; margin: auto 0; align-items: stretch; }
+  .p2-lower-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .p2-lower { display: grid; grid-template-columns: 1.7fr 1fr; gap: 14mm; align-items: stretch; }
   .p2-turn { display: flex; flex-direction: column; }
   /* stepper sits centered between its heading and the bottom, level with the stack content */
   .flow-center { flex: 1; display: flex; align-items: center; }
   .flow-h { display: flex; align-items: flex-start; margin-top: 3mm; }
   .hstep { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 1mm; }
   .hstep .num { width: 9mm; height: 9mm; border-radius: 50%; background: var(--primary); color: #fff; font-family: "Space Grotesk"; font-weight: 700; font-size: 11.5pt; display: flex; align-items: center; justify-content: center; }
-  .hstep .ft { font-weight: 600; font-size: 10pt; color: var(--ink); line-height: 1.2; margin-top: 3.5mm; }
-  .hstep .fd { font-size: 8.5pt; color: var(--muted); line-height: 1.3; margin-top: 1.5mm; }
+  .hstep .ft { font-weight: 600; font-size: 10.5pt; color: var(--ink); line-height: 1.2; margin-top: 3.5mm; }
+  .hstep .fd { font-size: 9.5pt; color: var(--muted); line-height: 1.3; margin-top: 1.5mm; }
   .harrow { flex: none; width: 6mm; display: flex; justify-content: center; color: var(--flow); margin-top: 2.4mm; }
   .harrow svg { width: 5mm; height: 5mm; }
 
@@ -140,12 +141,15 @@
   .dd { display: flex; flex-direction: column; gap: 5mm; }
   .dd-item { display: flex; gap: 3mm; align-items: flex-start; }
   .dd-item > svg { width: 5mm; height: 5mm; color: var(--primary); flex: none; margin-top: .8mm; }
-  .dd-item .h { font-weight: 700; font-size: 10.5pt; color: var(--ink); }
-  .dd-item .d { font-size: 9pt; color: var(--muted); line-height: 1.35; margin-top: .5mm; }
+  .dd-item .h { font-weight: 700; font-size: 11.5pt; color: var(--ink); }
+  .dd-item .d { font-size: 10pt; color: var(--muted); line-height: 1.4; margin-top: 1mm; }
+  .dd.learn .dd-item > svg { color: var(--ok); }
 
-  .stack-list { display: flex; flex-direction: column; gap: 4.5mm; }
-  .stack-row .k { font-family: "JetBrains Mono"; font-weight: 500; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .6pt; color: var(--muted); }
-  .stack-row .v { font-size: 10.5pt; color: var(--ink); font-weight: 600; margin-top: .8mm; }
+  /* model stack sits a bit further right, content stays left-aligned */
+  .p2-stack { padding-left: 20mm; }
+  .stack-list { display: flex; flex-direction: column; gap: 5mm; }
+  .stack-row .k { font-family: "JetBrains Mono"; font-weight: 500; font-size: 9pt; text-transform: uppercase; letter-spacing: .6pt; color: var(--muted); }
+  .stack-row .v { font-size: 11pt; color: var(--ink); font-weight: 600; margin-top: .8mm; }
 
   /* ============================================================ PAGE 3 ============================================================ */
   .demo-hero { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12mm; align-items: center; }
@@ -188,17 +192,16 @@
   .explain .manages { font-size: 10pt; color: var(--body); line-height: 1.45; margin: 4mm 0 0; }
   .explain .manages b { color: var(--ink); font-weight: 600; }
   .avail { display: flex; align-items: center; gap: 5mm; margin-top: 6mm; flex-wrap: wrap; }
-  .avail-l { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .8pt; color: var(--faint); font-family: "JetBrains Mono"; }
+  .avail-l { font-size: 9pt; text-transform: uppercase; letter-spacing: .8pt; color: var(--muted); font-family: "JetBrains Mono"; }
   .avail-i { display: flex; align-items: center; gap: 2mm; font-size: 10pt; font-weight: 600; color: var(--body); }
   .avail-i svg { width: 4.8mm; height: 4.8mm; color: var(--primary); }
 
   .p3-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14mm; }
 
   .wl { display: flex; flex-direction: column; gap: 5mm; }
-  .wl-item { display: flex; gap: 3mm; align-items: flex-start; font-size: 10pt; line-height: 1.4; color: var(--body); }
-  .wl-item > svg { width: 4.8mm; height: 4.8mm; flex: none; margin-top: .8mm; }
+  .wl-item { display: flex; gap: 3mm; align-items: flex-start; font-size: 10.5pt; line-height: 1.45; color: var(--body); }
+  .wl-item > svg { width: 4.8mm; height: 4.8mm; flex: none; margin-top: .9mm; }
   .wl-item b { color: var(--ink); font-weight: 600; }
-  .wl.good .wl-item > svg { color: var(--ok); }
   .wl.next .wl-item > svg { color: var(--primary); }
   .wl.next .to { color: var(--primary); font-weight: 600; }
 
@@ -349,6 +352,7 @@
       </div>
     </div>
 
+    <div class="p2-lower-wrap">
     <div class="p2-lower">
       <div class="p2-turn">
         <div class="rail-h">One agent turn</div>
@@ -369,7 +373,7 @@
         </div>
       </div>
 
-      <div>
+      <div class="p2-stack">
         <div class="rail-h">Models &amp; stack</div>
         <div class="stack-list">
           <div class="stack-row"><div class="k">Language</div><div class="v">Python 3.13</div></div>
@@ -380,6 +384,7 @@
           <div class="stack-row"><div class="k">Quality &amp; CI</div><div class="v">ruff · mypy (strict) · pytest</div></div>
         </div>
       </div>
+    </div>
     </div>
   </main>
 </section>
@@ -453,10 +458,10 @@
 
       <div>
         <div class="rail-h">Learnings</div>
-        <div class="wl good">
-          <div class="wl-item"><svg><use href="#i-check"/></svg><div><b>Decoupled by design.</b> New channels, tools and connectors added without touching the agent loop.</div></div>
-          <div class="wl-item"><svg><use href="#i-check"/></svg><div><b>Resilient agent.</b> Treating tool failures as model input let ARIA recover mid-turn.</div></div>
-          <div class="wl-item"><svg><use href="#i-check"/></svg><div><b>Confidence to move fast.</b> A test suite larger than the source made refactoring safe.</div></div>
+        <div class="dd learn">
+          <div class="dd-item"><svg><use href="#i-check"/></svg><div><div class="h">Decoupled by design</div><div class="d">New channels, tools and connectors added without touching the agent loop.</div></div></div>
+          <div class="dd-item"><svg><use href="#i-check"/></svg><div><div class="h">Resilient agent</div><div class="d">Treating tool failures as model input let ARIA recover mid-turn.</div></div></div>
+          <div class="dd-item"><svg><use href="#i-check"/></svg><div><div class="h">Confidence to move fast</div><div class="d">A test suite larger than the source made refactoring safe.</div></div></div>
         </div>
       </div>
 
