@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import logging
+import os
 from pathlib import Path
 
 from aria.app import AppContext, build
@@ -26,11 +27,33 @@ async def _run(ctx: AppContext, channel: Channel) -> None:
         scheduler.stop()
 
 
+def _load_dotenv(path: Path) -> None:
+    """Load KEY=VALUE lines from a .env file into the process environment.
+
+    A real environment variable always wins (we never overwrite one already
+    set), so env stays the top-precedence override and .env is just a convenient
+    default source for local runs. A missing file is a no-op. Minimal on
+    purpose: KEY=VALUE lines, '#' comments, optional surrounding quotes; no
+    `export` keyword and no variable interpolation.
+    """
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        if key:
+            os.environ.setdefault(key, value.strip().strip('"').strip("'"))
+
+
 def main() -> None:
     # Surface warnings to stderr (failed history compaction, scheduler job
     # failures); without this the app's library loggers go to nobody.
     logging.basicConfig(level=logging.WARNING)
     cwd = Path.cwd()
+    _load_dotenv(cwd / ".env")
     config = load_config(cwd=cwd)
     channel = build_channel(config)
     ctx = build(config, channel.confirm_tool, cwd=cwd)
