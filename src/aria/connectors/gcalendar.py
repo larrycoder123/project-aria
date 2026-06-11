@@ -12,6 +12,33 @@ class GCalendarError(Exception):
     """Raised when a Google Calendar API call fails."""
 
 
+def _rfc3339(value: str) -> str:
+    """Append missing seconds to a 'YYYY-MM-DDTHH:MM' datetime.
+
+    LLMs routinely emit datetimes without seconds, which the Calendar API
+    rejects with a bare 400 Bad Request. Anything already complete (or
+    date-only) passes through unchanged.
+    """
+    if "T" in value and len(value) == len("2026-06-12T09:00"):
+        return f"{value}:00"
+    return value
+
+
+def _rfc3339_bound(value: str, *, end_of_day: bool) -> str:
+    """Normalize a date or datetime into the RFC3339 timestamp timeMin/timeMax require.
+
+    Date-only values expand to the start or end of that day; datetimes get
+    missing seconds and a missing UTC offset filled in.
+    """
+    if "T" not in value:
+        return f"{value}T23:59:59Z" if end_of_day else f"{value}T00:00:00Z"
+    value = _rfc3339(value)
+    time_part = value.split("T", 1)[1]
+    if not (time_part.endswith("Z") or "+" in time_part or "-" in time_part):
+        return f"{value}Z"
+    return value
+
+
 class GCalendarConnector:
     """Wraps Google Calendar API v3 with simple, typed methods."""
 
@@ -34,10 +61,9 @@ class GCalendarConnector:
                 "orderBy": "startTime",
             }
             if from_date:
-                # RFC3339 requires a time component — append T00:00:00Z if only a date
-                kwargs["timeMin"] = from_date if "T" in from_date else f"{from_date}T00:00:00Z"
+                kwargs["timeMin"] = _rfc3339_bound(from_date, end_of_day=False)
             if to_date:
-                kwargs["timeMax"] = to_date if "T" in to_date else f"{to_date}T23:59:59Z"
+                kwargs["timeMax"] = _rfc3339_bound(to_date, end_of_day=True)
             resp = svc.events().list(**kwargs).execute()
             events = []
             for item in resp.get("items", []):
@@ -71,8 +97,8 @@ class GCalendarConnector:
             svc = self._service()
             # Accept both date-only (YYYY-MM-DD) and full datetime (YYYY-MM-DDTHH:MM)
             if "T" in start:
-                start_field = {"dateTime": start, "timeZone": "UTC"}
-                end_field = {"dateTime": end or start, "timeZone": "UTC"}
+                start_field = {"dateTime": _rfc3339(start), "timeZone": "UTC"}
+                end_field = {"dateTime": _rfc3339(end or start), "timeZone": "UTC"}
             else:
                 start_field = {"date": start}
                 end_field = {"date": end or start}
