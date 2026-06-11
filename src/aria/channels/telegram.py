@@ -1,16 +1,20 @@
 """Telegram channel."""
 
 import asyncio
+import logging
 import os
 from dataclasses import dataclass
 from typing import Any
 
 from telegram import Update
+from telegram.constants import ParseMode
+from telegram.error import BadRequest
 from telegram.ext import Application, ContextTypes, MessageHandler, filters
 
 from aria.agent.loop import Agent
 from aria.channels.base import BaseChannel
-from aria.channels.formatting import format_tool_result, truncate
+from aria.channels.formatting import truncate
+from aria.channels.telegram_html import to_telegram_html
 from aria.commands.context import CommandContext
 from aria.commands.registry import SlashCommands
 from aria.config import ConfigError
@@ -27,6 +31,8 @@ from aria.models import PermissionDecision, ToolCall
 from aria.skills import SkillCatalog
 
 _MAX_MESSAGE_LENGTH = 4096
+
+_logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,14 +123,18 @@ class TelegramChannel(BaseChannel):
             case TextDelta():
                 self._assistant_text_parts.append(event.text)
             case ToolCallRequested():
+                # The started/permission message that always follows carries the
+                # details; a separate "requested" line would just be noise.
                 await self._flush_assistant_text()
-                await self.send_text(
-                    f"tool requested: {event.tool_call.name} {truncate(event.tool_call.arguments)}"
-                )
             case ToolCallStarted():
-                await self.send_text(f"tool started: {event.tool_call.name}")
+                args = truncate(event.tool_call.arguments)
+                suffix = "" if args in ("", "{}") else f" {args}"
+                _logger.info("tool: %s%s", event.tool_call.name, suffix)
+                await self.send_text(f"⚙️ {event.tool_call.name}{suffix}")
             case ToolCallCompleted():
-                await self.send_text(format_tool_result(event.result))
+                icon = "⚠️" if event.result.is_error else "✅"
+                _logger.info("%s %s", icon, truncate(event.result.content))
+                await self.send_text(f"{icon} {truncate(event.result.content)}")
             case TurnComplete():
                 await self._flush_assistant_text()
 
@@ -136,6 +146,7 @@ class TelegramChannel(BaseChannel):
     ) -> None:
         while True:
             incoming = await self._incoming.get()
+            _logger.info("user(%s): %s", incoming.chat_id, truncate(incoming.text))
             self._active_chat_id = incoming.chat_id
             self._assistant_text_parts = []
             try:
@@ -201,9 +212,25 @@ class TelegramChannel(BaseChannel):
         text = "".join(self._assistant_text_parts)
         self._assistant_text_parts = []
         if text.strip():
+            _logger.info("aria: %s", truncate(text))
             await self.send_text(text, end="")
 
     async def _send_to_chat(self, chat_id: int, text: str) -> None:
+        html_text = to_telegram_html(text)
+        if len(html_text) <= _MAX_MESSAGE_LENGTH:
+            try:
+                await self._application.bot.send_message(
+                    chat_id=chat_id,
+                    text=html_text,
+                    parse_mode=ParseMode.HTML,
+                )
+                return
+            except BadRequest:
+                # Telegram rejects malformed markup; deliver unformatted
+                # instead of dropping the message.
+                _logger.warning("telegram rejected HTML message, resending as plain text")
+        # Oversized messages are chunked as plain text so a split can never
+        # land inside an HTML tag.
         for start in range(0, len(text), _MAX_MESSAGE_LENGTH):
             await self._application.bot.send_message(
                 chat_id=chat_id,

@@ -51,7 +51,15 @@ def _load_dotenv(path: Path) -> None:
 def main() -> None:
     # Surface warnings to stderr (failed history compaction, scheduler job
     # failures); without this the app's library loggers go to nobody.
-    logging.basicConfig(level=logging.WARNING)
+    logging.basicConfig(
+        level=logging.WARNING,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        datefmt="%H:%M:%S",
+    )
+    # Our own namespace at INFO gives a live activity feed (incoming messages,
+    # tool calls, replies) without third-party INFO spam such as the Telegram
+    # poll loop's HTTP requests.
+    logging.getLogger("aria").setLevel(logging.INFO)
     cwd = Path.cwd()
     _load_dotenv(cwd / ".env")
     config = load_config(cwd=cwd)
