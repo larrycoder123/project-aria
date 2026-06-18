@@ -78,9 +78,10 @@
   .stat.hero .n { color: var(--primary); }
   .stat .l { font-size: 9pt; color: var(--muted); margin-top: 3mm; text-transform: uppercase; letter-spacing: .5pt; }
 
-  /* 2x2 grid: row 1 = Abstract | Questions, row 2 = Initial situation | pull-quote.
-     The grid aligns the tops of row 2, so the pull-quote starts level with "Initial situation". */
-  .p1-cols { display: grid; grid-template-columns: 1.35fr 1fr; column-gap: 14mm; row-gap: 7mm; flex: 1; min-height: 0; align-content: start; }
+  /* Two independent columns: left = Abstract then Initial situation (stacked
+     directly), right = Questions then the pull-quote. */
+  .p1-cols { display: grid; grid-template-columns: 1.35fr 1fr; column-gap: 14mm; flex: 1; min-height: 0; align-content: start; }
+  .p1-col { display: flex; flex-direction: column; gap: 9mm; }
 
   .items { display: flex; flex-direction: column; gap: 4mm; }
   .item { display: flex; gap: 3mm; align-items: flex-start; }
@@ -148,7 +149,7 @@
   .dd.learn .dd-item > svg { color: var(--ok); }
 
   /* model stack sits a bit further right, content stays left-aligned */
-  .p2-stack { padding-left: 4mm; }
+  .p2-stack { padding-left: 14mm; }
   .stack-list { display: flex; flex-direction: column; gap: 5mm; }
   .stack-row .k { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; font-size: 9pt; text-transform: uppercase; letter-spacing: .6pt; color: var(--muted); }
   .stack-row .v { font-size: 11pt; color: var(--ink); font-weight: 600; margin-top: .8mm; }
@@ -272,40 +273,42 @@
     </div>
 
     <div class="stats">
-      <div class="stat"><div class="n">30</div><div class="l">Agent tools · 8 categories</div></div>
+      <div class="stat"><div class="n">30</div><div class="l">Agent tools · tasks, calendar, mail, files</div></div>
       <div class="stat"><div class="n">3</div><div class="l">Channels · terminal, Telegram, web</div></div>
       <div class="stat"><div class="n">Any</div><div class="l">model · hosted or local via Ollama</div></div>
-      <div class="stat hero"><div class="n">100%</div><div class="l">Local data · SQLite on your machine</div></div>
+      <div class="stat hero"><div class="n">100%</div><div class="l">Local data at rest · SQLite on your machine</div></div>
     </div>
 
     <div class="p1-cols">
-      <div>
-        <div class="sec"><div class="sec-top"><svg class="ic"><use href="#i-note"/></svg><h2>Abstract</h2></div><div class="rule"></div></div>
-        <p style="font-size:12pt;line-height:1.6;color:var(--body);margin:0;">Personal data is scattered across siloed apps and managed by clicking through forms, while cloud assistants keep it on someone else's servers. <b style="color:var(--ink)">ARIA</b> is a self-hosted LLM agent you talk to in plain English or German, from a terminal, Telegram, or the web. It manages tasks, notes, calendar and email in a local SQLite store and runs scheduled briefings on its own. Four Protocols keep the agent core decoupled, so ARIA extends without rewrites.</p>
-      </div>
-
-      <div>
-        <div class="sec"><div class="sec-top"><svg class="ic"><use href="#i-msg"/></svg><h2>Questions we answer</h2></div><div class="rule"></div></div>
-        <div class="qs">
-          <div class="qrow"><div class="qcell"><div class="qq">Can one LLM agent manage real personal data conversationally and reliably?</div><div class="qa">Yes: 8/8 eval scenarios pass^3 on Haiku 4.5.</div></div></div>
-          <div class="qrow"><div class="qcell"><div class="qq">Can it be self-hosted, with data on your own machine?</div><div class="qa">Yes: local SQLite, fully private with a local model.</div></div></div>
-          <div class="qrow"><div class="qcell"><div class="qq">Can new channels, tools and providers plug in without touching the core?</div><div class="qa">Yes: four Protocol seams, one composition root.</div></div></div>
-          <div class="qrow"><div class="qcell"><div class="qq">Can it act proactively on a schedule, without write-access risk?</div><div class="qa">Yes: a read-only scheduler agent.</div></div></div>
+      <div class="p1-col">
+        <div>
+          <div class="sec"><div class="sec-top"><svg class="ic"><use href="#i-note"/></svg><h2>Abstract</h2></div><div class="rule"></div></div>
+          <p style="font-size:12pt;line-height:1.6;color:var(--body);margin:0;">Personal data is scattered across siloed apps and managed by clicking through forms, while cloud assistants keep it on someone else's servers. <b style="color:var(--ink)">ARIA</b> is a self-hosted LLM agent you talk to in plain English or German, from a terminal, Telegram, or the web. It manages tasks, notes, calendar and email in a local SQLite store and runs scheduled briefings on its own. Four Protocols keep the agent core decoupled, so ARIA extends without rewrites.</p>
+        </div>
+        <div>
+          <div class="sec"><div class="sec-top"><svg class="ic"><use href="#i-layers"/></svg><h2>Initial situation / problem</h2></div><div class="rule"></div></div>
+          <div class="items">
+            <div class="item"><svg><use href="#i-layers"/></svg><div class="t"><b>Fragmented.</b> Tasks, notes, calendar and email live in separate, siloed apps.</div></div>
+            <div class="item"><svg><use href="#i-msg"/></svg><div class="t"><b>Click-heavy.</b> Managing them means filling forms, not simply saying what you want.</div></div>
+            <div class="item"><svg><use href="#i-lock"/></svg><div class="t"><b>Not private.</b> Cloud assistants put your personal data in someone else's hands.</div></div>
+            <div class="item"><svg><use href="#i-bell"/></svg><div class="t"><b>Reactive only.</b> They wait to be asked instead of working in the background.</div></div>
+          </div>
         </div>
       </div>
 
-      <div>
-        <div class="sec"><div class="sec-top"><svg class="ic"><use href="#i-layers"/></svg><h2>Initial situation / problem</h2></div><div class="rule"></div></div>
-        <div class="items">
-          <div class="item"><svg><use href="#i-layers"/></svg><div class="t"><b>Fragmented.</b> Tasks, notes, calendar and email live in separate, siloed apps.</div></div>
-          <div class="item"><svg><use href="#i-msg"/></svg><div class="t"><b>Click-heavy.</b> Managing them means filling forms, not simply saying what you want.</div></div>
-          <div class="item"><svg><use href="#i-lock"/></svg><div class="t"><b>Not private.</b> Cloud assistants put your personal data in someone else's hands.</div></div>
-          <div class="item"><svg><use href="#i-bell"/></svg><div class="t"><b>Reactive only.</b> They wait to be asked instead of working in the background.</div></div>
+      <div class="p1-col">
+        <div>
+          <div class="sec"><div class="sec-top"><svg class="ic"><use href="#i-msg"/></svg><h2>Questions we answer</h2></div><div class="rule"></div></div>
+          <div class="qs">
+            <div class="qrow"><div class="qcell"><div class="qq">Can one LLM agent manage real personal data conversationally and reliably?</div><div class="qa">Yes: 8/8 eval scenarios pass on all 3 runs (Haiku 4.5).</div></div></div>
+            <div class="qrow"><div class="qcell"><div class="qq">Can it be self-hosted, with data on your own machine?</div><div class="qa">Yes: local SQLite, fully private with a local model.</div></div></div>
+            <div class="qrow"><div class="qcell"><div class="qq">Can new channels, tools and providers plug in without touching the core?</div><div class="qa">Yes: four Protocol seams, one composition root.</div></div></div>
+            <div class="qrow"><div class="qcell"><div class="qq">Can it act proactively on a schedule, without write-access risk?</div><div class="qa">Yes: a read-only scheduler agent.</div></div></div>
+          </div>
         </div>
-      </div>
-
-      <div class="pull">
-        <p>Your assistant should run on your own machine, where your data already lives.</p>
+        <div class="pull">
+          <p>Your assistant should run on your own machine, where your data already lives.</p>
+        </div>
       </div>
     </div>
   </main>
@@ -339,7 +342,7 @@
 
       <div class="conn"><svg><use href="#i-arrow-down"/></svg><span class="lbl">Provider · Tool · Store Protocols</span><svg><use href="#i-arrow-down"/></svg></div>
 
-      <div class="tier-label">Capabilities · swappable behind Protocols</div>
+      <div class="tier-label">Capabilities</div>
       <div class="nodes">
         <div class="node cap"><svg><use href="#i-box"/></svg><div><div class="nt">Providers</div><span class="role">Anthropic · OpenAI-compatible</span></div></div>
         <div class="node cap"><svg><use href="#i-wrench"/></svg><div><div class="nt">Tools</div><span class="role">30 · 8 categories</span></div></div>
@@ -461,20 +464,19 @@
       <div>
         <div class="rail-h">Learnings</div>
         <div class="dd learn">
-          <div class="dd-item"><svg><use href="#i-check"/></svg><div><div class="h">Decoupled by design</div><div class="d">New channels, tools and connectors added without touching the agent loop.</div></div></div>
-          <div class="dd-item"><svg><use href="#i-check"/></svg><div><div class="h">Resilient agent</div><div class="d">Treating tool failures as model input let ARIA recover mid-turn.</div></div></div>
-          <div class="dd-item"><svg><use href="#i-check"/></svg><div><div class="h">A big test suite paid off</div><div class="d">A test suite larger than the source made refactoring safe.</div></div></div>
+          <div class="dd-item"><svg><use href="#i-check"/></svg><div><div class="h">Outside review made it better</div><div class="d">Poster feedback and a critical pass by a different LLM caught a Telegram security gap and a "fully private" claim that was not quite true. We fixed both.</div></div></div>
+          <div class="dd-item"><svg><use href="#i-check"/></svg><div><div class="h">The tests paid us back</div><div class="d">Writing more test code than source felt like a lot, until it let us refactor and add features without fear.</div></div></div>
           <div class="dd-item"><svg><use href="#i-check"/></svg><div><div class="h">Three people, one repo</div><div class="d">Branch per feature and a green CI gate (ruff, mypy, pytest) let three of us work the same codebase in parallel.</div></div></div>
         </div>
       </div>
 
       <div>
-        <div class="rail-h">Limitations &amp; what's next</div>
+        <div class="rail-h">Honest limitations</div>
         <div class="wl next">
-          <div class="wl-item"><svg><use href="#i-arrow-right"/></svg><div>No connector Protocol yet <span class="to">→ a first-class Connector seam + templates</span></div></div>
-          <div class="wl-item"><svg><use href="#i-arrow-right"/></svg><div>Memory is keyword + summary <span class="to">→ local semantic search (sqlite-vec)</span></div></div>
-          <div class="wl-item"><svg><use href="#i-arrow-right"/></svg><div>MCP servers added by hand <span class="to">→ a community catalog of drop-in servers</span></div></div>
-          <div class="wl-item"><svg><use href="#i-arrow-right"/></svg><div>Eval runs one model <span class="to">→ broaden ARIA-bench, run it in CI</span></div></div>
+          <div class="wl-item"><svg><use href="#i-lock"/></svg><div><b>Cloud by default.</b> Local models work, but the default setup still points at a hosted provider for quality.</div></div>
+          <div class="wl-item"><svg><use href="#i-db"/></svg><div><b>Memory is shallow.</b> Notes are recalled by keyword and a rolling summary, with no semantic search yet.</div></div>
+          <div class="wl-item"><svg><use href="#i-check-sq"/></svg><div><b>The eval is small.</b> Eight scenarios on one model show it works, not that it generalizes.</div></div>
+          <div class="wl-item"><svg><use href="#i-link"/></svg><div><b>Connectors aren't a real seam.</b> Gmail and Calendar are wrapped as tools by hand, with no Connector Protocol like the other three.</div></div>
         </div>
       </div>
     </div>
