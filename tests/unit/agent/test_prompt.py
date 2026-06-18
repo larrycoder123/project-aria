@@ -39,3 +39,13 @@ def test_appends_agent_instruction_files_before_custom_instructions() -> None:
         "/repo/pkg/AGENTS.md:\nUse strict types.\n\n"
         "Always cite filenames."
     )
+
+
+def test_default_timezone_is_utc() -> None:
+    assert "(UTC)" in assemble_system_prompt()
+
+
+def test_assemble_uses_configured_timezone() -> None:
+    prompt = assemble_system_prompt(timezone="Europe/Vienna")
+    assert "(Europe/Vienna)" in prompt
+    assert "Today is" in prompt
