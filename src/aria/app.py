@@ -13,6 +13,7 @@ from aria.commands.context import CommandContext
 from aria.commands.model import model_command
 from aria.commands.provider import provider_command
 from aria.commands.registry import SlashCommands
+from aria.commands.settings import settings_command
 from aria.commands.temperature import temperature_command
 from aria.config import ChannelName, Config
 from aria.connectors.gcalendar import GCalendarConnector
@@ -126,6 +127,7 @@ def build(
             model_command(command_context),
             provider_command(command_context),
             temperature_command(command_context),
+            settings_command(command_context),
         ]
     )
     return AppContext(
