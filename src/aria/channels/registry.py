@@ -1,23 +1,39 @@
 """Channel registry."""
 
+import logging
 import os
+import secrets
 from collections.abc import Callable, Mapping
 
 from aria.channels.protocol import Channel
 from aria.channels.telegram import TelegramChannel
 from aria.channels.terminal import TerminalChannel
-from aria.config import ChannelName, Config, ConfigError
+from aria.config import ChannelName, Config
+
+_logger = logging.getLogger(__name__)
 
 type ChannelFactory = Callable[[Config], Channel]
 
 
 def _build_web(_config: Config) -> Channel:
-    """Build the web channel; its bearer token comes from the ARIA_WEB_TOKEN env var."""
+    """Build the web channel.
+
+    Its bearer token comes from ARIA_WEB_TOKEN. If that is unset we mint a random
+    token for this run and log it, so `uv run aria` works out of the box; set
+    ARIA_WEB_TOKEN to keep the token stable across restarts (a freshly generated
+    one forces re-pairing in the browser).
+    """
     from aria.channels.web import WebChannel
 
     token = os.environ.get("ARIA_WEB_TOKEN", "")
     if not token:
-        raise ConfigError("ARIA_WEB_TOKEN must be set to use the web channel")
+        token = secrets.token_urlsafe(32)
+        _logger.warning(
+            "ARIA_WEB_TOKEN not set; using a generated token for this run: %s "
+            "(paste it into the web UI token field; set ARIA_WEB_TOKEN to keep it "
+            "stable across restarts)",
+            token,
+        )
     return WebChannel(token=token)
 
 
