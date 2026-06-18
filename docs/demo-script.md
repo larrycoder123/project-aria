@@ -11,6 +11,9 @@ and reliably** (with a number).
   `uv run python -m evals --only create_task --k 1` once, so the Whisper model and
   the first API call aren't slow on camera.
 - Seed a couple of tasks so lists aren't empty.
+- For the MCP scene: set `mcp_server_command`/`mcp_server_args` to the example
+  server (see the README) and run one calculation off-camera so the first
+  subprocess spawn isn't slow.
 - Use `permission_mode = "allow_all"` so you aren't approving every tool on camera
   (or show one approval in `ask_each` to demonstrate the permission gate).
 
@@ -47,9 +50,18 @@ notes, calendar, and email — stored locally on your own machine."
   reliability: 8 of 8 scenarios pass on every one of 3 runs."
 - Say: "Reliability is a number here, not a claim."
 
-**6 · Architecture close (20s).** Show poster page 2 (the layer diagram). "One
+**6 · Extending ARIA with MCP (25s).** Back on the terminal, with the example
+server configured in `.aria.toml` (`mcp_server_command`/`mcp_server_args`).
+- Ask: "Use your calculator tool to compute 1234 times 5678." → show the
+  `mcp_calculate` card and the exact answer (7006652).
+- Say: "ARIA discovered that tool at startup from an external MCP server — no
+  changes to the agent core. That's how you extend it: point it at any MCP
+  server and its tools just appear."
+
+**7 · Architecture close (20s).** Show poster page 2 (the layer diagram). "One
 agent core behind four Protocol seams — channels, tools, providers, storage — so
-it extends without rewrites. Self-hosted, MIT, on GitHub."
+it extends without rewrites, like the MCP tool you just saw. Self-hosted, MIT,
+on GitHub."
 
 ## Notes
 

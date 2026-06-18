@@ -86,6 +86,7 @@ connectors/          — external API wrappers (Phase B)
   google_auth.py     — GoogleAuthManager: OAuth2 flow + token persistence
   gmail.py           — GmailConnector: list/get/send messages
   gcalendar.py       — GCalendarConnector: list/create/delete events
+  mcp.py             — McpToolAdapter: expose an external MCP server's tools as ARIA tools
 
 channels/            — user interfaces behind Channel Protocol
   base.py            — BaseChannel: shared render_event(), handle_user_input()
@@ -209,10 +210,10 @@ Follow `connectors/gmail.py` pattern:
 
 ## Roadmap (remaining)
 
-### Phase E — Module schema & community contributions
+### Phase E — Modularity & community contributions
+- **MCP client (done):** `connectors/mcp.py` exposes one configured MCP server's tools as ARIA tools (`mcp_<tool>`), discovered at startup. A fresh `ClientSession` per call avoids anyio cancel-scope issues. Terminal-only (host-tool safeguard); graceful-degrades if unreachable. Example server + starter template in `examples/mcp_server.py`. Config: `mcp_server_command`, `mcp_server_args`.
 - Document `Tool`, `Channel`, `Connector` Protocols in `CONTRIBUTING.md`
-- Starter templates in `modules/`
-- Discovery from `.aria/modules/` (same pattern as skills discovery)
+- Starter templates in `modules/`; discovery from `.aria/modules/` (same pattern as skills discovery)
 
 ---
 

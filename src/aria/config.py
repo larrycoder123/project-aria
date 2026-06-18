@@ -50,6 +50,10 @@ class Config:
     telegram_chat_id: int | None = None
     scheduler_daily_briefing: str | None = None
     scheduler_weekly_review: str | None = None
+    # One optional MCP server: when mcp_server_command is set, its tools are
+    # discovered at startup and exposed as `mcp_<tool>` (terminal channel only).
+    mcp_server_command: str | None = None
+    mcp_server_args: tuple[str, ...] = ()
 
 
 def load_config(
@@ -95,6 +99,7 @@ def _from_dict(raw: Mapping[str, Any]) -> Config:
     scheduler_weekly_review_raw = raw.get(
         "scheduler_weekly_review", defaults.scheduler_weekly_review
     )
+    mcp_server_command_raw = raw.get("mcp_server_command", defaults.mcp_server_command)
     return Config(
         provider=_as_provider(raw.get("provider", defaults.provider)),
         model=_as_str(raw.get("model", defaults.model), "model"),
@@ -131,6 +136,14 @@ def _from_dict(raw: Mapping[str, Any]) -> Config:
             if scheduler_weekly_review_raw is None
             else _as_str(scheduler_weekly_review_raw, "scheduler_weekly_review")
         ),
+        mcp_server_command=(
+            None
+            if mcp_server_command_raw is None
+            else _as_str(mcp_server_command_raw, "mcp_server_command")
+        ),
+        mcp_server_args=_as_str_tuple(
+            raw.get("mcp_server_args", list(defaults.mcp_server_args)), "mcp_server_args"
+        ),
     )
 
 
@@ -157,6 +170,12 @@ def _as_positive_int(value: object, field: str) -> int:
     if number < 1:
         raise ConfigError(f"{field} must be at least 1, got {number}")
     return number
+
+
+def _as_str_tuple(value: object, field: str) -> tuple[str, ...]:
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        return tuple(value)
+    raise ConfigError(f"{field} must be a list of strings")
 
 
 def _as_permission_mode(value: object) -> PermissionMode:

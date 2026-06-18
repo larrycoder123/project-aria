@@ -240,6 +240,19 @@ export OPENAI_BASE_URL="http://localhost:11434/v1"
 
 Then set `provider = "openai"` and `model = "llama3.2"` in `.aria.toml` and run `uv run aria`. The same works for any OpenAI-compatible server (LM Studio, vLLM).
 
+### Extending ARIA with MCP tools
+
+ARIA can use tools from an external [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server. The server's tools are discovered at startup and exposed to the agent as `mcp_<tool>` with no changes to ARIA's core, so MCP is the supported way to add new capabilities.
+
+A tiny example server ships in `examples/mcp_server.py` (a precise calculator and a word counter). To try it, add to `.aria.toml`:
+
+```toml
+mcp_server_command = "python"
+mcp_server_args = ["examples/mcp_server.py"]
+```
+
+Then, on the terminal channel, ask ARIA to "calculate 1234 * 5678" and it will call the MCP tool. Each call opens a fresh session to the server (connect, call, close), which keeps the integration robust. For safety, MCP tools load only on the terminal channel (your trusted local machine), never on telegram or web, and a missing or broken server is skipped without blocking startup. Point ARIA at your own server the same way to add weather, home automation, or a company API.
+
 ## Configuration
 
 Configuration cascades: `.aria.toml` (project) overrides `~/.config/aria/config.toml` (user) overrides built-in defaults. API keys and tokens stay in environment variables only — never in config files.
