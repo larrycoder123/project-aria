@@ -39,11 +39,45 @@ def _rfc3339_bound(value: str, *, end_of_day: bool) -> str:
     return value
 
 
+def _event_body(
+    *,
+    title: str,
+    start: str,
+    end: str | None,
+    description: str,
+    location: str | None,
+    timezone: str,
+) -> dict[str, Any]:
+    """Build the Calendar API event body from model-supplied fields.
+
+    A datetime without an explicit offset is interpreted in `timezone` (the
+    user's configured zone), so "13:00" means 13:00 local, not 13:00 UTC. This
+    is the fix for events landing hours off: previously naive times were tagged
+    UTC. Date-only values stay all-day (no timeZone). An offset already present
+    in the datetime still wins, so unambiguous inputs are untouched.
+    """
+    if "T" in start:
+        start_field: dict[str, str] = {"dateTime": _rfc3339(start), "timeZone": timezone}
+        end_field: dict[str, str] = {"dateTime": _rfc3339(end or start), "timeZone": timezone}
+    else:
+        start_field = {"date": start}
+        end_field = {"date": end or start}
+    body: dict[str, Any] = {"summary": title, "start": start_field, "end": end_field}
+    if description:
+        body["description"] = description
+    if location:
+        body["location"] = location
+    return body
+
+
 class GCalendarConnector:
     """Wraps Google Calendar API v3 with simple, typed methods."""
 
-    def __init__(self, auth: GoogleAuthManager) -> None:
+    def __init__(self, auth: GoogleAuthManager, *, timezone: str = "UTC") -> None:
         self._auth = auth
+        # IANA zone used to interpret naive datetimes the model emits (e.g.
+        # "Europe/Vienna"); defaults to UTC when the user has not set one.
+        self._timezone = timezone
 
     def _service(self) -> Resource:
         return build("calendar", "v3", credentials=self._auth.get_credentials())
@@ -95,22 +129,14 @@ class GCalendarConnector:
         """Create an event on the primary calendar, return the created event dict."""
         try:
             svc = self._service()
-            # Accept both date-only (YYYY-MM-DD) and full datetime (YYYY-MM-DDTHH:MM)
-            if "T" in start:
-                start_field = {"dateTime": _rfc3339(start), "timeZone": "UTC"}
-                end_field = {"dateTime": _rfc3339(end or start), "timeZone": "UTC"}
-            else:
-                start_field = {"date": start}
-                end_field = {"date": end or start}
-            body: dict[str, Any] = {
-                "summary": title,
-                "start": start_field,
-                "end": end_field,
-            }
-            if description:
-                body["description"] = description
-            if location:
-                body["location"] = location
+            body = _event_body(
+                title=title,
+                start=start,
+                end=end,
+                description=description,
+                location=location,
+                timezone=self._timezone,
+            )
             created = svc.events().insert(calendarId="primary", body=body).execute()
             return {
                 "id": created["id"],

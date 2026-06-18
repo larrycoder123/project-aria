@@ -82,8 +82,8 @@ class CreateGoogleEvent:
                 "start_time": {
                     "type": "string",
                     "description": (
-                        "Start time in YYYY-MM-DDTHH:MM format (UTC) "
-                        "or YYYY-MM-DD for all-day events."
+                        "Start time as YYYY-MM-DDTHH:MM in the user's local timezone "
+                        "(no conversion needed), or YYYY-MM-DD for all-day events."
                     ),
                 },
                 "end_time": {

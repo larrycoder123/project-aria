@@ -72,7 +72,7 @@ def build(
         token_path = Path(platformdirs.user_data_dir("aria")) / "tokens" / "google.json"
         auth = GoogleAuthManager(token_path, client_id, client_secret)
         gmail = GmailConnector(auth)
-        gcal = GCalendarConnector(auth)
+        gcal = GCalendarConnector(auth, timezone=config.timezone)
         tools += list(gmail_tools(gmail, auth))
         tools += list(gcalendar_tools(gcal))
     if skills.skills:
