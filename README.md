@@ -158,45 +158,43 @@ ARIA already extends through an external [MCP server](#extending-aria-with-mcp-t
 
 ## Run from source
 
-```bash
-uv sync
-```
-
-ARIA auto-loads a `.env` file from the project root at startup (real environment variables still take precedence), so the quickest setup is to copy the template and fill it in:
+ARIA uses [`uv`](https://docs.astral.sh/uv/) (the Python package manager). Install it, then sync dependencies:
 
 ```bash
-cp .env.example .env   # then edit .env with your keys
+# Install uv (macOS/Linux). Windows + alternatives: https://docs.astral.sh/uv/getting-started/installation/
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+uv sync                 # core install
+uv sync --extra voice   # optional: adds on-device Telegram voice input
 ```
 
-Or export the variables in your shell profile:
+### 1. Pick a model provider
+
+ARIA talks to any OpenAI-compatible or Anthropic endpoint. Copy the env template, then choose **one** setup. The keys in `.env` and the `provider`/`model` in `.aria.toml` must match the **same** row:
 
 ```bash
-# Anthropic (recommended)
-export ANTHROPIC_API_KEY="sk-ant-..."
-
-# or OpenAI
-export OPENAI_API_KEY="sk-..."
-
-# Optional: Google integration (Gmail + Google Calendar)
-export GOOGLE_CLIENT_ID="..."
-export GOOGLE_CLIENT_SECRET="..."
+cp .env.example .env    # then edit .env with your key(s)
 ```
 
-Create a `.aria.toml` in the project root to configure provider and permissions:
+| Provider | In `.env` | In `.aria.toml` |
+|---|---|---|
+| **OpenRouter** (one key, any model) | `OPENAI_API_KEY=<openrouter key>`<br>`OPENAI_BASE_URL=https://openrouter.ai/api/v1` | `provider = "openai"`<br>`model = "anthropic/claude-haiku-4.5"` |
+| **Anthropic** direct | `ANTHROPIC_API_KEY=sk-ant-...` | `provider = "anthropic"`<br>`model = "claude-sonnet-4-6"` |
+| **OpenAI** direct | `OPENAI_API_KEY=sk-...` | `provider = "openai"`<br>`model = "gpt-4o-mini"` |
+| **Local (Ollama)**, no key | `OPENAI_BASE_URL=http://localhost:11434/v1` | `provider = "openai"`<br>`model = "llama3.2"` |
 
-```toml
-provider = "anthropic"
-model = "claude-sonnet-4-6"
-permission_mode = "allow_all"
-```
+> **The OpenRouter gotcha:** OpenRouter speaks the OpenAI API, so it uses `provider = "openai"` — the `anthropic/...` is just the model name, *not* the `anthropic` provider. A variable exported in your shell always overrides `.env`.
 
-Then start ARIA:
+### 2. Configure and run
+
+`.aria.toml` is **optional** (with no config ARIA runs the terminal channel on `gpt-4o-mini`), but you'll want it to set your provider, model, and channel. Copy the fully-commented template:
 
 ```bash
+cp .aria.toml.example .aria.toml   # then uncomment what you need
 uv run aria
 ```
 
-On Windows, use `$env:ANTHROPIC_API_KEY = "..."` in PowerShell.
+On Windows, set environment variables with `$env:NAME = "..."` in PowerShell.
 
 ### Telegram
 
