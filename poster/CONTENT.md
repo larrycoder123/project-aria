@@ -32,7 +32,7 @@ system is modular by construction and meant to be extended.
 
 ## Initial situation / problem
 
-- Personal information (tasks, notes, calendar, email) is **fragmented across siloed apps**.
+- Personal information (tasks, notes, calendar, email) is **scattered across disconnected apps**.
 - Managing it means clicking through forms, not just **saying what you want**.
 - Cloud assistants put your data **in someone else's hands**.
 - Assistants are **reactive**: they wait to be asked instead of working in the background.
