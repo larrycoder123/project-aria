@@ -14,11 +14,12 @@ import tomllib
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any, assert_never
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from aria.agent.loop import Agent
 from aria.channels.web_ui import ICON_SVG, INDEX_HTML, MANIFEST, SERVICE_WORKER_JS
@@ -70,6 +71,18 @@ class _SettingsIn(BaseModel):
     permission_mode: PermissionMode | None = None
     scheduler_daily_briefing: str | None = None
     scheduler_weekly_review: str | None = None
+    timezone: str | None = None
+
+    @field_validator("timezone")
+    @classmethod
+    def _check_timezone(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"unknown timezone {value!r}; use an IANA name") from exc
+        return value
 
 
 class _KeyIn(BaseModel):
@@ -95,6 +108,7 @@ def _settings_payload(context: CommandContext, secrets_path: Path | None) -> dic
         "model": config.model,
         "temperature": config.temperature,
         "permission_mode": config.permission_mode,
+        "timezone": config.timezone,
         "max_iterations": config.max_iterations,
         "scheduler_daily_briefing": config.scheduler_daily_briefing,
         "scheduler_weekly_review": config.scheduler_weekly_review,
@@ -121,6 +135,9 @@ def _apply_settings(context: CommandContext, body: _SettingsIn) -> bool:
         restart_required = True
     if "permission_mode" in provided and body.permission_mode is not None:
         context.set_permission_mode(body.permission_mode)
+        restart_required = True
+    if "timezone" in provided and body.timezone is not None:
+        context.set_timezone(body.timezone)
         restart_required = True
     if "scheduler_daily_briefing" in provided and body.scheduler_daily_briefing is not None:
         context.set_scheduler_daily_briefing(body.scheduler_daily_briefing)

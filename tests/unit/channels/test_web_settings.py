@@ -9,12 +9,12 @@ Interface contract (`/api/settings`, behind the bearer token):
       `CommandContext(agent=<agent>, config=Config(),
                       save_path=tmp_path / ".aria.toml")`.
   * `GET /api/settings` (auth) -> 200 JSON with keys: `provider`, `model`,
-    `temperature`, `permission_mode`, `max_iterations`,
+    `temperature`, `permission_mode`, `timezone`, `max_iterations`,
     `scheduler_daily_briefing`, `scheduler_weekly_review`, and `keys`
     (a dict mapping `"openai"`/`"anthropic"` -> `"env"|"file"|"unset"`).
     The response NEVER contains a raw API key value.
   * `POST /api/settings` (auth) accepts any subset of
-    `{provider, model, temperature, permission_mode,
+    `{provider, model, temperature, permission_mode, timezone,
       scheduler_daily_briefing, scheduler_weekly_review}`:
       - model/provider/temperature are LIVE-APPLIED to `agent.provider`.
       - ALL changes persist to `command_context.save_path` (the tmp `.aria.toml`).
@@ -93,6 +93,7 @@ def test_get_settings_returns_full_shape(tmp_path: Path) -> None:
         "model",
         "temperature",
         "permission_mode",
+        "timezone",
         "max_iterations",
         "scheduler_daily_briefing",
         "scheduler_weekly_review",
@@ -301,3 +302,28 @@ def test_post_empty_model_is_rejected(tmp_path: Path) -> None:
         response = client.post("/api/settings", json={"model": ""}, headers=_auth())
 
     assert response.status_code == 422
+
+
+# 17. A timezone change persists AND requires a restart (the prompt is built at startup).
+def test_post_timezone_persists_and_requires_restart(tmp_path: Path) -> None:
+    agent = _agent()
+    context = _context(agent, tmp_path)
+
+    with _client(agent, context) as client:
+        response = client.post("/api/settings", json={"timezone": "Europe/Vienna"}, headers=_auth())
+
+    assert response.status_code == 200
+    assert response.json()["restart_required"] is True
+    assert 'timezone = "Europe/Vienna"' in context.save_path.read_text(encoding="utf-8")
+
+
+# 18. An invalid timezone is rejected with 422 and names the field.
+def test_post_invalid_timezone_is_rejected(tmp_path: Path) -> None:
+    agent = _agent()
+    context = _context(agent, tmp_path)
+
+    with _client(agent, context) as client:
+        response = client.post("/api/settings", json={"timezone": "Mars/Olympus"}, headers=_auth())
+
+    assert response.status_code == 422
+    assert "timezone" in response.text
