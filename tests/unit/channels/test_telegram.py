@@ -1,10 +1,13 @@
 """Tests for the Telegram channel."""
 
 import asyncio
+from pathlib import Path
+from typing import Any, cast
 
 import pytest
+from telegram import Update
 
-from aria.channels.telegram import TelegramChannel, _PendingPermission
+from aria.channels.telegram import _VOICE_DISABLED_HINT, TelegramChannel, _PendingPermission
 from aria.config import ConfigError
 from aria.events import (
     TextDelta,
@@ -176,3 +179,96 @@ def test_requires_token(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ConfigError, match="TELEGRAM_BOT_TOKEN"):
         TelegramChannel()
+
+
+class _FakeFile:
+    async def download_to_drive(self, custom_path: str) -> None:
+        Path(custom_path).write_bytes(b"fake-ogg-bytes")
+
+
+class _FakeVoice:
+    async def get_file(self) -> _FakeFile:
+        return _FakeFile()
+
+
+class _FakeChat:
+    def __init__(self, chat_id: int) -> None:
+        self.id = chat_id
+
+
+class _FakeMessage:
+    def __init__(self, voice: object) -> None:
+        self.voice = voice
+
+
+class _FakeUpdate:
+    def __init__(self, message: object, chat: object) -> None:
+        self.effective_message = message
+        self.effective_chat = chat
+
+
+def _voice_update(chat_id: int) -> Update:
+    return cast(Update, _FakeUpdate(_FakeMessage(_FakeVoice()), _FakeChat(chat_id)))
+
+
+async def test_voice_without_dependency_replies_with_install_hint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    channel = TelegramChannel(token="123:ABC")
+    sent: list[tuple[int, str]] = []
+
+    async def send_to_chat(chat_id: int, text: str) -> None:
+        sent.append((chat_id, text))
+
+    monkeypatch.setattr(channel, "_send_to_chat", send_to_chat)
+    monkeypatch.setattr("aria.channels.transcribe.is_available", lambda: False)
+
+    await channel._receive_voice(_voice_update(42), cast(Any, None))
+
+    assert channel._incoming.empty()
+    assert sent == [(42, _VOICE_DISABLED_HINT)]
+
+
+async def test_voice_transcribes_and_enqueues_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    channel = TelegramChannel(token="123:ABC")
+    sent: list[tuple[int, str]] = []
+
+    async def send_to_chat(chat_id: int, text: str) -> None:
+        sent.append((chat_id, text))
+
+    async def fake_transcribe(_path: Path) -> str:
+        return "create a task to buy milk"
+
+    monkeypatch.setattr(channel, "_send_to_chat", send_to_chat)
+    monkeypatch.setattr("aria.channels.transcribe.is_available", lambda: True)
+    monkeypatch.setattr("aria.channels.transcribe.transcribe_audio", fake_transcribe)
+
+    await channel._receive_voice(_voice_update(42), cast(Any, None))
+
+    queued = channel._incoming.get_nowait()
+    assert queued.text == "create a task to buy milk"
+    assert (42, "🎙️ heard: create a task to buy milk") in sent
+
+
+async def test_voice_with_no_speech_is_reported(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    channel = TelegramChannel(token="123:ABC")
+    sent: list[tuple[int, str]] = []
+
+    async def send_to_chat(chat_id: int, text: str) -> None:
+        sent.append((chat_id, text))
+
+    async def empty_transcribe(_path: Path) -> str:
+        return ""
+
+    monkeypatch.setattr(channel, "_send_to_chat", send_to_chat)
+    monkeypatch.setattr("aria.channels.transcribe.is_available", lambda: True)
+    monkeypatch.setattr("aria.channels.transcribe.transcribe_audio", empty_transcribe)
+
+    await channel._receive_voice(_voice_update(42), cast(Any, None))
+
+    assert channel._incoming.empty()
+    assert sent == [(42, "I couldn't make out any words in that voice message.")]

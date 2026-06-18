@@ -23,6 +23,12 @@ dependencies = [
 [project.scripts]
 aria = "aria.cli:main"
 
+[project.optional-dependencies]
+# On-device voice transcription for the Telegram channel. Optional so the core
+# install stays lean: `uv sync --extra voice` to enable it. faster-whisper
+# bundles FFmpeg via PyAV, so no system package is required.
+voice = ["faster-whisper>=1.2.1"]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -63,7 +69,7 @@ warn_unused_configs = true
 
 # These third-party libraries ship no type stubs / py.typed marker.
 [[tool.mypy.overrides]]
-module = ["apscheduler.*", "googleapiclient.*", "google_auth_oauthlib.*"]
+module = ["apscheduler.*", "faster_whisper.*", "googleapiclient.*", "google_auth_oauthlib.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
