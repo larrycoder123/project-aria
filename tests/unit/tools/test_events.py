@@ -104,6 +104,12 @@ class FakeStore:
     async def delete_memory_block(self, label: str) -> bool:
         raise NotImplementedError
 
+    async def get_conversation_summary(self) -> str:
+        raise NotImplementedError
+
+    async def set_conversation_summary(self, content: str) -> None:
+        raise NotImplementedError
+
 
 def _call(tool: str, args: dict[str, object]) -> ToolCall:
     return ToolCall(id="e1", name=tool, arguments=json.dumps(args))

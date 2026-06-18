@@ -27,6 +27,12 @@ class FakeStore:
     async def delete_memory_block(self, label: str) -> bool:
         return self._blocks.pop(label, None) is not None
 
+    async def get_conversation_summary(self) -> str:
+        raise NotImplementedError
+
+    async def set_conversation_summary(self, content: str) -> None:
+        raise NotImplementedError
+
     # Unused Store methods
     async def create_task(
         self, *, title: str, description: str, priority: str, due_date: str | None
