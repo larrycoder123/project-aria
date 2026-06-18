@@ -33,14 +33,20 @@ def test_web_channel_uses_env_token(monkeypatch: pytest.MonkeyPatch) -> None:
     assert channel._token == "explicit-token"
 
 
-def test_web_channel_generates_token_when_env_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_web_channel_generates_token_when_env_unset(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     monkeypatch.delenv("ARIA_WEB_TOKEN", raising=False)
 
-    channel = build_channel(Config(channel="web"))
+    with caplog.at_level("WARNING", logger="aria.channels.registry"):
+        channel = build_channel(Config(channel="web"))
 
     # No hard error: a usable token is minted so `uv run aria` works out of the box.
     assert isinstance(channel, WebChannel)
     assert len(channel._token) > 20
+    # The generated bearer token is printed to the terminal only, never routed
+    # through the logging subsystem, so a file/remote log handler cannot persist it.
+    assert channel._token not in caplog.text
 
 
 def test_channel_names_returns_registered_channels() -> None:
