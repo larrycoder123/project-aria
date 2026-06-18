@@ -262,12 +262,20 @@ provider = "anthropic"
 model = "claude-sonnet-4-6"
 channel = "terminal"
 temperature = 0.7
+timezone = "Europe/Vienna"
 permission_mode = "ask_each"
 max_iterations = 25
 ```
 
 `permission_mode`: `ask_each` | `allow_readonly` | `allow_all`  
-`channel`: `terminal` | `telegram` | `web`
+`channel`: `terminal` | `telegram` | `web`  
+`timezone`: any IANA name (e.g. `Europe/Vienna`); used for "today" and calendar event times
+
+See [`.aria.toml.example`](.aria.toml.example) for every option with comments.
+
+## Deploying
+
+To run ARIA always-on, as a Telegram bot or the web app (systemd or Docker), see [docs/deploy.md](docs/deploy.md).
 
 ## Development
 
