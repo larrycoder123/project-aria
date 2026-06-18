@@ -145,7 +145,12 @@ async def test_stop_is_safe_when_never_started() -> None:
     scheduler.stop()  # must not raise
 
 
-def test_scheduler_uses_utc_timezone() -> None:
+def test_scheduler_uses_configured_timezone() -> None:
+    scheduler = Scheduler(Config(timezone="Europe/Vienna"), _make_agent("x"), FakeChannel())
+    assert str(scheduler._scheduler.timezone) == "Europe/Vienna"
+
+
+def test_scheduler_defaults_to_utc_timezone() -> None:
     scheduler = Scheduler(Config(), _make_agent("x"), FakeChannel())
     assert str(scheduler._scheduler.timezone) == "UTC"
 

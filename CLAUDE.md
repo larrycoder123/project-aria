@@ -125,7 +125,7 @@ events.py            — AgentEvent stream types (TextDelta, ToolCallRequested, 
 - Runs in the same asyncio event loop as the channel
 - Config example:
   ```toml
-  scheduler_daily_briefing = "06:00"   # 06:00 UTC — the scheduler is pinned to UTC
+  scheduler_daily_briefing = "06:00"   # 06:00 in config.timezone (the scheduler honors it)
   scheduler_weekly_review = "Monday 07:00"
   ```
 
