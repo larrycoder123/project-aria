@@ -35,7 +35,7 @@ All commands require `uv`. One-time setup: `uv sync && uv run pre-commit install
 
 | Command | Purpose |
 |---|---|
-| `uv run aria` | Launch the configured channel (terminal or Telegram) |
+| `uv run aria` | Launch the configured channel (terminal, Telegram, or web) |
 | `uv run pytest` | Full test suite |
 | `uv run pytest tests/unit/test_scheduler.py -v` | Run a specific test file |
 | `uv run ruff check` | Lint |

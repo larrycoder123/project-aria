@@ -88,7 +88,7 @@ tool-call output across channels drops the raw JSON args (kept in the logs), and
 a Google Calendar timezone fix means a "1pm" event is created at 1pm local, not
 UTC.
 
-Every addition shipped on its own branch with tests; the suite is at 476 tests,
+Every addition shipped on its own branch with tests; the suite is at 477 tests,
 all green under `ruff`, `ruff format --check`, and `mypy .` (strict).
 
 ---
