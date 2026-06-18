@@ -113,6 +113,9 @@ INDEX_HTML = r"""<!doctype html>
         <option value="allow_all">allow_all</option>
       </select>
     </label>
+    <label>Timezone
+      <input name="timezone" type="text" autocomplete="off" placeholder="e.g. Europe/Vienna" />
+    </label>
     <label>Daily briefing (UTC)
       <input name="scheduler_daily_briefing" type="text" placeholder="06:00" />
     </label>
@@ -375,7 +378,8 @@ const settingsForm = document.getElementById('settings-form');
 const settingsMsg = document.getElementById('settings-msg');
 const keyStatusEl = document.getElementById('key-status');
 const SETTING_FIELDS =
-  ['provider', 'model', 'permission_mode', 'scheduler_daily_briefing', 'scheduler_weekly_review'];
+  ['provider', 'model', 'permission_mode', 'timezone',
+   'scheduler_daily_briefing', 'scheduler_weekly_review'];
 let settingsLoaded = {};  // last server values, so Save sends only what changed
 
 function authHeaders(extra) {

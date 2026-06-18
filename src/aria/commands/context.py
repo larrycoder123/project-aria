@@ -45,6 +45,10 @@ class CommandContext:
         save_setting("permission_mode", mode, path=self.save_path)
         self.config = replace(self.config, permission_mode=mode)
 
+    def set_timezone(self, timezone: str) -> None:
+        save_setting("timezone", timezone, path=self.save_path)
+        self.config = replace(self.config, timezone=timezone)
+
     def set_scheduler_daily_briefing(self, value: str) -> None:
         save_setting("scheduler_daily_briefing", value, path=self.save_path)
         self.config = replace(self.config, scheduler_daily_briefing=value)
