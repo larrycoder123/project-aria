@@ -18,6 +18,13 @@ ARIA (Autonomous Reasoning and Intelligent Assistant) keeps your tasks, notes, c
 
 The agent core sits behind four Python Protocols: channels, tools, providers, and storage. You can swap or add an implementation without touching the loop. (Gmail and Google Calendar are wrapped as tools today; a dedicated connector Protocol is on the roadmap.)
 
+## What's in this submission
+
+- **Run it:** follow [Quick start](#quick-start) below. This README is the single entry point.
+- **Demo video:** see [`demo/`](demo/), with a hosted copy linked there.
+- **Poster:** [`poster/poster.pdf`](poster/poster.pdf).
+- **Feedback from the poster session and what we changed:** [`CHANGES.md`](CHANGES.md).
+
 ## Quick start
 
 You need the [uv](https://docs.astral.sh/uv/) package manager, Python 3.13 or newer (uv installs it for you if your system Python is older), and an API key for one LLM provider. If you already have an OpenAI or Anthropic key, use it. If not, [OpenRouter](https://openrouter.ai/keys) gives you one key for many models from a free account.
@@ -38,15 +45,11 @@ You need the [uv](https://docs.astral.sh/uv/) package manager, Python 3.13 or ne
    cp .env.example .env        # Windows: copy .env.example .env
    ```
 
-4. Set the model. Copy the example config, then add these two lines to `.aria.toml`. The file ships fully commented, so add them yourself:
+4. Set the model. Copy the example config:
    ```bash
    cp .aria.toml.example .aria.toml   # Windows: copy .aria.toml.example .aria.toml
    ```
-   ```toml
-   provider = "openai"
-   model = "anthropic/claude-haiku-4.5"
-   ```
-   That pair is the OpenRouter setup. For Anthropic, OpenAI, or a local model, use the matching row in [Choosing a provider](#choosing-a-provider).
+   It comes ready for OpenRouter (`provider = "openai"`, `model = "anthropic/claude-haiku-4.5"`), so for the default setup you do not need to edit it. For Anthropic, OpenAI, or a local model, change those two lines using the matching row in [Choosing a provider](#choosing-a-provider). To use the web UI instead of the terminal, uncomment `channel = "web"`.
 
 5. Run it:
    ```bash
@@ -54,6 +57,8 @@ You need the [uv](https://docs.astral.sh/uv/) package manager, Python 3.13 or ne
    ```
 
 ARIA starts in the terminal. Try `add a task: buy milk, priority high`, then `show my tasks`. If your first message returns an auth error, re-check the key and model from steps 3 and 4. Press Ctrl-D to exit.
+
+Prefer pip over uv? With Python 3.13 active, `pip install -e .` then `python -m aria` works too. uv is recommended because it also installs the right Python version for you.
 
 ### Choosing a provider
 
@@ -160,7 +165,7 @@ Create a Google Calendar event: "Sprint Review" on 2026-06-15 at 14:00, ends 15:
 First-time Google setup:
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable the Gmail API and Google Calendar API, and create an OAuth 2.0 Client ID of type "Desktop app".
 2. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (or your shell).
-3. Tell ARIA "please authenticate Google". A browser opens, you grant consent, and the token is saved locally.
+3. Tell ARIA "please authenticate Google" (this works in the terminal and the web UI). A consent window opens in a browser on the machine ARIA runs on, you grant access, and the token is saved locally. On a headless remote server there is no browser to open, so authenticate once on a machine with a display and copy `tokens/google.json` across.
 
 ## Scheduled jobs
 

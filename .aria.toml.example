@@ -1,35 +1,34 @@
-# .aria.toml.example — every ARIA option, commented out (defaults shown).
-#
-# .aria.toml is OPTIONAL: ARIA runs with sensible defaults and no config file
-# (terminal channel, gpt-4o-mini). Copy this to .aria.toml and uncomment what you
-# want to change. Secrets (API keys, bot tokens) NEVER go here — set them as
-# environment variables or in .env (see .env.example).
+# .aria.toml: ARIA configuration. This example is ready to run with OpenRouter.
+# Copy it to .aria.toml, put your OpenRouter key in .env, and start ARIA. To use
+# a different provider, edit the two active lines below (see the provider table in
+# the README). Secrets (API keys, tokens) never go here, set them in .env instead.
 
-# --- Model & provider ---
-# provider = "openai"            # "openai" | "anthropic"
-# model = "gpt-4o-mini"          # any model the chosen provider serves
-# temperature = 0.7              # 0.0 - 2.0
-# max_tokens = 1024              # optional cap on response length
+# --- Model and provider (active: OpenRouter) ---
+provider = "openai"            # "openai" | "anthropic"
+model = "anthropic/claude-haiku-4.5"   # any model the chosen provider serves
+# temperature = 0.7            # 0.0 to 2.0
+# max_tokens = 1024            # optional cap on response length
 
 # --- Locale ---
-# timezone = "UTC"               # IANA name, e.g. "Europe/Vienna"; sets "today" and calendar event times
+# timezone = "UTC"             # IANA name, e.g. "Europe/Vienna"; sets "today" and event times
 
 # --- Behaviour ---
-# permission_mode = "ask_each"   # "ask_each" | "allow_readonly" | "allow_all"
-# max_iterations = 25            # max tool-call loops per turn
-# system_prompt = "..."          # extra instructions appended to the system prompt
+# permission_mode = "ask_each" # "ask_each" | "allow_readonly" | "allow_all"
+# max_iterations = 25          # max tool-call loops per turn
+# system_prompt = "..."        # extra instructions appended to the system prompt
 
 # --- History compaction (a rolling summary keeps context bounded) ---
-# history_token_budget = 8000    # summarize older turns once history passes this many tokens
-# keep_last_turns = 4            # always keep this many recent turns verbatim
+# history_token_budget = 8000  # summarize older turns once history passes this many tokens
+# keep_last_turns = 4          # always keep this many recent turns verbatim
 
-# --- Channel ---
-# channel = "terminal"           # "terminal" | "telegram" | "web"
-# telegram_chat_id = 123456789   # required for telegram: only this chat may drive ARIA
+# --- Channel (uncomment one line to switch; default is the terminal) ---
+# channel = "web"              # browser UI at http://127.0.0.1:8765
+# channel = "telegram"         # Telegram bot (also set telegram_chat_id below)
+# telegram_chat_id = 123456789 # telegram only: the single chat allowed to drive ARIA
 
-# --- Scheduler (times use the `timezone` set above, not UTC) ---
+# --- Scheduler (times use the timezone set above, not UTC) ---
 # scheduler_daily_briefing = "06:00"        # daily briefing time
-# scheduler_weekly_review = "Monday 07:00"  # weekly review day + time
+# scheduler_weekly_review = "Monday 07:00"  # weekly review day and time
 
 # --- MCP (expose an external MCP server's tools as mcp_<tool>; terminal channel only) ---
 # mcp_server_command = "python"
