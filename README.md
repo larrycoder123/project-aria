@@ -251,7 +251,7 @@ mcp_server_command = "python"
 mcp_server_args = ["examples/mcp_server.py"]
 ```
 
-Then, on the terminal channel, ask ARIA to "calculate 1234 * 5678" and it will call the MCP tool. Each call opens a fresh session to the server (connect, call, close), which keeps the integration robust. For safety, MCP tools load only on the terminal channel (your trusted local machine), never on telegram or web, and a missing or broken server is skipped without blocking startup. Point ARIA at your own server the same way to add weather, home automation, or a company API.
+Then, on the terminal channel, ask ARIA to "calculate 1234 * 5678" and it will call the MCP tool. Each call opens its own short-lived session to the server (connect, call, close), so there is no long-lived connection to manage. For safety, MCP tools load only on the terminal channel (your trusted local machine), never on telegram or web, and a missing or broken server is skipped without blocking startup. Point ARIA at your own server the same way to add weather, home automation, or a company API.
 
 ## Configuration
 
