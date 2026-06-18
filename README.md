@@ -214,7 +214,13 @@ For security, ARIA stays **locked** until you pair a chat: message the bot once 
 
 ### Web app
 
-Set `channel = "web"` in `.aria.toml`, choose a secret token, and start ARIA:
+Set `channel = "web"` in `.aria.toml` and start ARIA:
+
+```bash
+uv run aria
+```
+
+If `ARIA_WEB_TOKEN` is unset, ARIA prints a freshly generated token at startup, so it works out of the box. To keep the same token across restarts (and avoid re-pasting it), set your own:
 
 ```bash
 export ARIA_WEB_TOKEN="<a long random secret>"

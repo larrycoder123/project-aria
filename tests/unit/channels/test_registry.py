@@ -5,6 +5,7 @@ import pytest
 from aria.channels.registry import build_channel, channel_names
 from aria.channels.telegram import TelegramChannel
 from aria.channels.terminal import TerminalChannel
+from aria.channels.web import WebChannel
 from aria.config import Config
 
 
@@ -21,6 +22,25 @@ def test_builds_telegram_channel_from_config(monkeypatch: pytest.MonkeyPatch) ->
 
     assert isinstance(channel, TelegramChannel)
     assert channel._allowed_chat_id == 42
+
+
+def test_web_channel_uses_env_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ARIA_WEB_TOKEN", "explicit-token")
+
+    channel = build_channel(Config(channel="web"))
+
+    assert isinstance(channel, WebChannel)
+    assert channel._token == "explicit-token"
+
+
+def test_web_channel_generates_token_when_env_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ARIA_WEB_TOKEN", raising=False)
+
+    channel = build_channel(Config(channel="web"))
+
+    # No hard error: a usable token is minted so `uv run aria` works out of the box.
+    assert isinstance(channel, WebChannel)
+    assert len(channel._token) > 20
 
 
 def test_channel_names_returns_registered_channels() -> None:
