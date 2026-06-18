@@ -232,3 +232,24 @@ def test_save_setting_escapes_strings(tmp_path: Path) -> None:
 
     reloaded = load_config(cwd=tmp_path / "elsewhere", user_config_path=path)
     assert reloaded.system_prompt == tricky
+
+
+def test_timezone_defaults_to_utc(tmp_path: Path) -> None:
+    config = load_config(cwd=tmp_path, user_config_path=tmp_path / "missing.toml")
+    assert config.timezone == "UTC"
+
+
+def test_timezone_valid_iana_parses(tmp_path: Path) -> None:
+    user_path = tmp_path / "user.toml"
+    _write(user_path, 'timezone = "Europe/Vienna"\n')
+
+    config = load_config(cwd=tmp_path, user_config_path=user_path)
+    assert config.timezone == "Europe/Vienna"
+
+
+def test_unknown_timezone_raises(tmp_path: Path) -> None:
+    user_path = tmp_path / "user.toml"
+    _write(user_path, 'timezone = "Mars/Olympus"\n')
+
+    with pytest.raises(ConfigError, match="timezone"):
+        load_config(cwd=tmp_path, user_config_path=user_path)

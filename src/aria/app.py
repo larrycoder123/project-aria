@@ -81,6 +81,7 @@ def build(
     system_prompt = assemble_system_prompt(
         config.system_prompt,
         instruction_files=instruction_files,
+        timezone=config.timezone,
     )
     agent = Agent(
         provider=provider,

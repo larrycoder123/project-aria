@@ -1,7 +1,8 @@
 """System-prompt assembly."""
 
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from aria.instructions import InstructionFile
 
@@ -13,27 +14,32 @@ _BASE_PROMPT = (
 )
 
 
-def _default_system_prompt() -> str:
-    today = datetime.now(UTC).strftime("%Y-%m-%d")
-    weekday = datetime.now(UTC).strftime("%A")
+def _now_line(tz_name: str) -> str:
+    now = datetime.now(ZoneInfo(tz_name))
     return (
-        f"{_BASE_PROMPT}\n\nToday is {weekday}, {today} (UTC). "
-        "Use this when interpreting relative dates like 'today', 'this week', or 'next Monday'."
+        f"Today is {now:%A}, {now:%Y-%m-%d} ({tz_name}). "
+        "Use this local date when interpreting relative dates and times like "
+        "'today', 'this week', 'next Monday', or '3pm'."
     )
 
 
-# Evaluated at import time so Agent's dataclass default is a fixed string.
-# app.py calls assemble_system_prompt() directly for a fresh timestamp each run.
-DEFAULT_SYSTEM_PROMPT: str = _default_system_prompt()
+def _compose(tz_name: str) -> str:
+    return f"{_BASE_PROMPT}\n\n{_now_line(tz_name)}"
+
+
+# Default uses UTC; app.py calls assemble_system_prompt(timezone=...) with the
+# configured zone for a fresh, timezone-aware timestamp each run.
+DEFAULT_SYSTEM_PROMPT: str = _compose("UTC")
 
 
 def assemble_system_prompt(
     custom_instructions: str | None = None,
     *,
     instruction_files: Sequence[InstructionFile] = (),
+    timezone: str = "UTC",
 ) -> str:
-    """Return the system prompt with optional project and user instructions."""
-    parts = [DEFAULT_SYSTEM_PROMPT]
+    """Return the system prompt with the local date and optional instructions."""
+    parts = [_compose(timezone)]
     if instruction_files:
         parts.append(_format_instruction_files(instruction_files))
     if not custom_instructions:

@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import platformdirs
 
@@ -38,6 +39,7 @@ class Config:
     provider: ProviderName = "openai"
     model: str = "gpt-4o-mini"
     temperature: float = 0.7
+    timezone: str = "UTC"
     max_tokens: int | None = None
     system_prompt: str | None = None
     permission_mode: PermissionMode = "ask_each"
@@ -97,6 +99,7 @@ def _from_dict(raw: Mapping[str, Any]) -> Config:
         provider=_as_provider(raw.get("provider", defaults.provider)),
         model=_as_str(raw.get("model", defaults.model), "model"),
         temperature=_as_float(raw.get("temperature", defaults.temperature), "temperature"),
+        timezone=_as_timezone(raw.get("timezone", defaults.timezone)),
         max_tokens=None if max_tokens_raw is None else _as_int(max_tokens_raw, "max_tokens"),
         system_prompt=(
             None if system_prompt_raw is None else _as_str(system_prompt_raw, "system_prompt")
@@ -172,6 +175,17 @@ def _as_channel(value: object) -> ChannelName:
     if value in _CHANNEL_NAMES:
         return value
     raise ConfigError(f"unknown channel: {value!r}")
+
+
+def _as_timezone(value: object) -> str:
+    name = _as_str(value, "timezone")
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ConfigError(
+            f"unknown timezone {name!r}; use an IANA name like 'Europe/Vienna' or 'UTC'"
+        ) from exc
+    return name
 
 
 def _serialize_toml(data: Mapping[str, Any]) -> str:
