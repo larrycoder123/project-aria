@@ -37,7 +37,7 @@ So "private" depends on the provider and connectors you choose, not on ARIA alon
 - All local data is stored in a SQLite database (`~/.local/share/aria/aria.db` on Linux/Mac, `%LOCALAPPDATA%\aria\aria\aria.db` on Windows).
 - ARIA reasons about dates in your configured local timezone (`timezone = "Europe/Vienna"`), so "this week", "next Monday", or "morgen" resolve correctly even near midnight.
 
-### Google integration (Phase B)
+### Google integration
 Requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` environment variables (from Google Cloud Console). On first use, ARIA opens a browser for OAuth2 consent and stores the token locally.
 
 - **Gmail** — list inbox, read full emails, send emails, search with Gmail query syntax.
@@ -45,7 +45,7 @@ Requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` environment variables (fr
 
 Tools activated automatically when the env vars are set. Call `authenticate_google` once to complete the OAuth flow.
 
-### Web app (Phase D)
+### Web app
 A browser UI served by the same process, reachable from any device on your network.
 
 - **Streaming chat** over Server-Sent Events, with collapsible tool-call cards and inline markdown.
@@ -61,7 +61,7 @@ A browser UI served by the same process, reachable from any device on your netwo
 - **File & shell tools** — read, write, edit, search, list, move, delete files, and run shell commands. These run **only on the local terminal**; remote channels (Telegram, web) get read-only inspection plus the storage and Google tools, so a remote message can't reach your host.
 - **Permission modes** — confirm every action (`ask_each`), auto-allow reads (`allow_readonly`), or fully trusted (`allow_all`).
 - **Agent Skills** — reusable markdown-based skills discovered from `.aria/skills/`, activated inline with `/skill-name`.
-- **Slash commands** — switch provider, model, and temperature mid-session.
+- **Slash commands** — switch provider, model, or temperature mid-session, or print the current effective config with `/settings`.
 - **Project instructions** — `AGENTS.md` files are loaded from the current directory upward and injected into the system prompt.
 
 ### Memory
@@ -111,8 +111,6 @@ Show all events in June 2026
 Lösch Termin 1
 ```
 
-ARIA always knows today's date, so relative expressions like "this week", "next Monday", or "morgen" work correctly.
-
 ### Gmail (requires Google OAuth setup)
 
 ```
@@ -137,7 +135,7 @@ First-time setup:
 2. Add to your shell profile: `export GOOGLE_CLIENT_ID="..."` and `export GOOGLE_CLIENT_SECRET="..."`
 3. Tell ARIA: `"Please authenticate Google"` → browser opens → grant consent → done.
 
-### Scheduled jobs (Phase C)
+### Scheduled jobs
 
 ARIA runs agent turns autonomously on a cron schedule and sends the output to the configured channel. Enable in `.aria.toml`:
 
@@ -153,8 +151,7 @@ scheduler_weekly_review = "Monday 09:00"  # every Monday at 09:00 UTC
 
 ## Roadmap
 
-### Phase E — Module schema & community contributions
-Make it easy for anyone to add connectors, channels, or tools:
+ARIA already extends through an external [MCP server](#extending-aria-with-mcp-tools): its tools plug into the agent with no core changes. Next, to make first-class in-repo modules just as easy:
 - Document the `Tool`, `Channel`, `Connector` Protocols in `CONTRIBUTING.md`
 - Provide starter templates in `modules/`
 - Discovery from `.aria/modules/` (same pattern as skills)

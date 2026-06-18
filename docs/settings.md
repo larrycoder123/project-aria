@@ -7,7 +7,7 @@ Settings panel shares them with the running program.
 
 | Data | Lives in | Edited from |
 |---|---|---|
-| `provider`, `model`, `temperature`, `permission_mode`, `scheduler_daily_briefing`, `scheduler_weekly_review` | the in-memory `Config` (one per process) **and** `.aria.toml` on disk | `.aria.toml`, the web Settings panel, or the terminal slash commands (`/model`, `/provider`, `/temperature`) |
+| `provider`, `model`, `temperature`, `timezone`, `permission_mode`, `scheduler_daily_briefing`, `scheduler_weekly_review` | the in-memory `Config` (one per process) **and** `.aria.toml` on disk | `.aria.toml`, the web Settings panel, or the terminal slash commands (`/model`, `/provider`, `/temperature`) |
 | `max_iterations` | `Config` + `.aria.toml` | `.aria.toml` only (not exposed in the web panel) |
 | Provider API keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) | environment variables, or a `0600` `secrets.json` in the user data dir | the environment, or the web Settings "API keys" form |
 
@@ -58,10 +58,14 @@ sequenceDiagram
 | Field | Applies | Why |
 |---|---|---|
 | `model`, `temperature` | **immediately** | `CommandContext.set_model` / `set_temperature` mutate the live `agent.provider` |
-| `provider`, `permission_mode`, `scheduler_*` | **after restart** | each wires up at startup (a new provider client/key, the permission check, APScheduler jobs); the panel shows "restart to apply" |
+| `provider`, `permission_mode`, `timezone`, `scheduler_*` | **after restart** | each wires up at startup (a new provider client/key, the permission check, the prompt's date line, APScheduler jobs); the panel shows "restart to apply" |
 | API keys | **after restart** | the provider client reads its key when it is built at startup |
 
-Scheduler times are interpreted in **UTC**.
+Scheduler times are interpreted in **UTC**, separate from the `timezone` setting
+(which controls date reasoning and Google Calendar event times).
+
+The read-only `/settings` command prints the current effective config in any
+channel, including the active provider's key source (`env` / `file` / `unset`).
 
 ## Where this lives in the code
 
