@@ -84,6 +84,11 @@ class SQLiteStore:
                     content     TEXT NOT NULL,
                     updated_at  TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS conversation_summary (
+                    id          INTEGER PRIMARY KEY CHECK (id = 1),
+                    content     TEXT NOT NULL,
+                    updated_at  TEXT NOT NULL
+                );
             """)
             return self._init_note_search(conn)
 
@@ -397,6 +402,29 @@ class SQLiteStore:
             cursor = await db.execute("DELETE FROM memory_blocks WHERE label = ?", (label,))
             await db.commit()
             return cursor.rowcount > 0
+
+    # --- Conversation summary (episodic memory) ---
+
+    async def get_conversation_summary(self) -> str:
+        """Return the persisted rolling summary, or '' if none has been saved."""
+        async with (
+            aiosqlite.connect(self._db_path) as db,
+            db.execute("SELECT content FROM conversation_summary WHERE id = 1") as cursor,
+        ):
+            row = await cursor.fetchone()
+        return str(row[0]) if row is not None else ""
+
+    async def set_conversation_summary(self, content: str) -> None:
+        """Upsert the single rolling-summary row (one conversation per store)."""
+        now = _now()
+        async with aiosqlite.connect(self._db_path) as db:
+            await db.execute(
+                "INSERT INTO conversation_summary (id, content, updated_at) VALUES (1, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET content = excluded.content, "
+                "updated_at = excluded.updated_at",
+                (content, now),
+            )
+            await db.commit()
 
 
 def _row_to_task(row: aiosqlite.Row) -> Task:

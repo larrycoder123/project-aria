@@ -56,6 +56,12 @@ def build(
     async def load_memory() -> str:
         return render_memory_blocks(await store.list_memory_blocks())
 
+    async def load_summary() -> str:
+        return await store.get_conversation_summary()
+
+    async def save_summary(summary: str) -> None:
+        await store.set_conversation_summary(summary)
+
     tools = list(builtin_tools()) + list(storage_tools(store))
 
     client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
@@ -84,6 +90,8 @@ def build(
         history_token_budget=config.history_token_budget,
         keep_last_turns=config.keep_last_turns,
         memory_loader=load_memory,
+        summary_loader=load_summary,
+        summary_saver=save_summary,
     )
     # Scheduled jobs run unattended, with no human to approve actions. Confine
     # them to read-only tools (denying everything else) so a prompt-injected or

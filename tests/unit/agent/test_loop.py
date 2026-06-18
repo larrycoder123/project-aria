@@ -678,3 +678,94 @@ async def test_compaction_survives_turn_rollback() -> None:
     assert agent.state.summary == "summary"  # compaction survived
     assert "turn1" not in contents  # summarized away, not restored
     assert "turn4" not in contents  # the failed turn was rolled back
+
+
+async def test_summary_loader_restores_persisted_summary() -> None:
+    """The episodic tier: a persisted summary is loaded and injected at turn start."""
+    provider = FakeProvider(scripts=[[TextDelta(text="ok")]])
+
+    async def load_summary() -> str:
+        return "remembered from last session"
+
+    agent = Agent(
+        provider=provider,
+        registry=Registry(),
+        check_permission=FakePermission(),
+        system_prompt="base",
+        summary_loader=load_summary,
+    )
+
+    [_ async for _ in agent.run_turn("hello")]
+
+    assert agent.state.summary == "remembered from last session"
+    system = provider.received_calls[0][0][0]
+    assert "remembered from last session" in system.content
+
+
+async def test_summary_saver_persists_new_summary_after_compaction() -> None:
+    provider = FakeProvider(
+        scripts=[
+            [TextDelta(text="condensed history")],  # the summarization call
+            [TextDelta(text="ok")],  # the actual turn
+        ]
+    )
+    saved: list[str] = []
+
+    async def save_summary(summary: str) -> None:
+        saved.append(summary)
+
+    agent = Agent(
+        provider=provider,
+        registry=Registry(),
+        check_permission=FakePermission(),
+        history_token_budget=0,  # force compaction
+        keep_last_turns=2,
+        summary_saver=save_summary,
+    )
+    for message in _conversation():
+        agent.state.append(message)
+
+    [_ async for _ in agent.run_turn("turn4")]
+
+    assert saved == ["condensed history"]
+
+
+async def test_summary_load_failure_does_not_abort_turn() -> None:
+    provider = FakeProvider(scripts=[[TextDelta(text="hi")]])
+
+    async def failing_loader() -> str:
+        raise RuntimeError("db locked")
+
+    agent = Agent(
+        provider=provider,
+        registry=Registry(),
+        check_permission=FakePermission(),
+        summary_loader=failing_loader,
+    )
+
+    events = [e async for e in agent.run_turn("hello")]
+
+    assert TurnComplete() in events
+    assert agent.state.summary == ""
+
+
+async def test_summary_loaded_only_once_across_turns() -> None:
+    provider = FakeProvider(scripts=[[TextDelta(text="a")], [TextDelta(text="b")]])
+    loads = 0
+
+    async def load_summary() -> str:
+        nonlocal loads
+        loads += 1
+        return "once"
+
+    agent = Agent(
+        provider=provider,
+        registry=Registry(),
+        check_permission=FakePermission(),
+        summary_loader=load_summary,
+    )
+
+    [_ async for _ in agent.run_turn("first")]
+    [_ async for _ in agent.run_turn("second")]
+
+    assert loads == 1

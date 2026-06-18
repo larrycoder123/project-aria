@@ -313,3 +313,24 @@ async def test_delete_memory_block(store: SQLiteStore) -> None:
 
 async def test_delete_missing_memory_block_returns_false(store: SQLiteStore) -> None:
     assert await store.delete_memory_block("ghost") is False
+
+
+# --- Conversation summary (episodic memory) ---
+
+
+async def test_conversation_summary_defaults_to_empty(store: SQLiteStore) -> None:
+    assert await store.get_conversation_summary() == ""
+
+
+async def test_conversation_summary_roundtrip_and_upsert(store: SQLiteStore) -> None:
+    await store.set_conversation_summary("gist of session one")
+    assert await store.get_conversation_summary() == "gist of session one"
+    await store.set_conversation_summary("updated gist")
+    assert await store.get_conversation_summary() == "updated gist"
+
+
+async def test_conversation_summary_persists_across_store_instances(tmp_path: Path) -> None:
+    db_path = tmp_path / "persist.db"
+    await SQLiteStore(db_path).set_conversation_summary("remembered")
+    # A brand-new store over the same file (a fresh process) still sees it.
+    assert await SQLiteStore(db_path).get_conversation_summary() == "remembered"

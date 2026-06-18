@@ -48,9 +48,15 @@ class Agent:
     """Most recent turns always kept verbatim during compaction."""
     memory_loader: Callable[[], Awaitable[str]] | None = None
     """Optional async source of durable memory text injected into the system prompt each turn."""
+    summary_loader: Callable[[], Awaitable[str]] | None = None
+    """Optional async source of a persisted summary, loaded once at the first turn."""
+    summary_saver: Callable[[str], Awaitable[None]] | None = None
+    """Optional async sink that persists the rolling summary whenever compaction updates it."""
     _memory_text: str = ""
+    _summary_loaded: bool = False
 
     async def run_turn(self, user_input: str) -> AsyncIterator[AgentEvent]:
+        await self._maybe_load_summary()
         if self.memory_loader is not None:
             try:
                 self._memory_text = await self.memory_loader()
@@ -99,6 +105,37 @@ class Agent:
             self.state.truncate(checkpoint)
             raise
 
+    async def _maybe_load_summary(self) -> None:
+        """Restore the persisted conversation summary once, at the first turn.
+
+        This is the episodic-memory tier: a summary saved at the end of a past
+        session is loaded back so ARIA continues with the gist of earlier
+        conversations. Best-effort and one-shot; a storage error just starts
+        without it, and we never overwrite a summary already built this session.
+        """
+        if self.summary_loader is None or self._summary_loaded:
+            return
+        self._summary_loaded = True
+        try:
+            persisted = await self.summary_loader()
+        except Exception:
+            _logger.warning(
+                "Summary load failed; starting without persisted summary", exc_info=True
+            )
+            return
+        if persisted and not self.state.summary:
+            self.state.summary = persisted
+
+    async def _persist_summary(self, summary: str) -> None:
+        """Save the rolling summary so the episodic tier survives a restart."""
+        if self.summary_saver is None:
+            return
+        try:
+            await self.summary_saver(summary)
+        except Exception:
+            # Persistence is best-effort: a storage error must not break the turn.
+            _logger.warning("Summary save failed; continuing", exc_info=True)
+
     async def _maybe_compact(self) -> None:
         """Summarize the oldest turns when the history exceeds the token budget."""
         cut = select_compaction_cut(
@@ -127,6 +164,7 @@ class Agent:
             _logger.warning("History compaction produced an empty summary; continuing uncompacted")
             return
         self.state.replace_prefix_with_summary(cut, new_summary)
+        await self._persist_summary(new_summary)
 
     async def _summarize(self, prior_summary: str, older_messages: Sequence[Message]) -> str:
         """Call the provider with no tools to fold older messages into the summary."""
