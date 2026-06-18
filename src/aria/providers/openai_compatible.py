@@ -115,11 +115,15 @@ def _to_api_tool(schema: ToolSchema) -> dict[str, Any]:
 
 
 def from_config(config: Config) -> OpenAICompatibleProvider:
+    base_url = os.environ.get("OPENAI_BASE_URL")
+    api_key = resolve_provider_key("openai")
+    if api_key is None and base_url:
+        # A custom endpoint (Ollama, LM Studio, vLLM) usually needs no auth, but
+        # the OpenAI SDK requires a non-empty key. Use a placeholder so a local
+        # server works key-free; real api.openai.com still errors on a missing key.
+        api_key = "not-needed"
     return OpenAICompatibleProvider(
-        client=AsyncOpenAI(
-            api_key=resolve_provider_key("openai"),
-            base_url=os.environ.get("OPENAI_BASE_URL"),
-        ),
+        client=AsyncOpenAI(api_key=api_key, base_url=base_url),
         model=config.model,
         temperature=config.temperature,
         max_tokens=config.max_tokens,
