@@ -16,7 +16,17 @@
 
 ARIA (Autonomous Reasoning and Intelligent Assistant) is a modular, self-hosted personal manager. Interact with it through natural language from any device — terminal, Telegram, or a web interface. It uses LLMs to understand your input and automatically organizes tasks, calendar events, notes, and more into a structured knowledge base. It also manages itself through scheduled jobs like daily briefings, reviews, and maintenance.
 
-The core idea is modularity: all components follow standardized schemas so anyone can easily build and share their own modules — connectors (Gmail, Google Calendar), channels (Telegram, web app), or other extensions.
+The core idea is modularity: the agent core sits behind four Python Protocol seams — channels, tools, providers, and storage — so you can swap or add an implementation without touching the loop. (Connectors like Gmail and Google Calendar are wrapped as tools today; a dedicated connector Protocol is on the roadmap.)
+
+## What's local, what's not
+
+ARIA is **local-first**, not air-gapped. The boundary, stated plainly:
+
+- **Local:** all your data (tasks, notes, events, memory) lives in a local SQLite file, and Telegram voice transcription runs on-device. Nothing is written to a cloud database.
+- **Goes to your LLM provider:** your messages, the memory injected into the prompt, and the output of any tool the agent reads (file contents, emails, notes) go to whichever model you configure. With a hosted provider (Anthropic, OpenRouter) that is their cloud; with a **local model (Ollama)** it stays on your machine.
+- **Goes to Google:** the Gmail and Calendar tools call Google's APIs with your OAuth token, only when you enable them.
+
+So "private" depends on the provider and connectors you choose, not on ARIA alone. For a fully local setup, use Ollama and skip the Google tools.
 
 ## What's working
 
@@ -25,7 +35,7 @@ The core idea is modularity: all components follow standardized schemas so anyon
 - **Notes** — create, full-text search, update, and delete notes. Tags supported.
 - **Calendar events (local)** — create, list (with date range filters), and delete events stored in the local database.
 - All local data is stored in a SQLite database (`~/.local/share/aria/aria.db` on Linux/Mac, `%LOCALAPPDATA%\aria\aria\aria.db` on Windows).
-- ARIA always knows today's date and correctly interprets "this week", "next Monday", "morgen", etc.
+- ARIA reasons about dates in your configured local timezone (`timezone = "Europe/Vienna"`), so "this week", "next Monday", or "morgen" resolve correctly even near midnight.
 
 ### Google integration (Phase B)
 Requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` environment variables (from Google Cloud Console). On first use, ARIA opens a browser for OAuth2 consent and stores the token locally.
@@ -46,12 +56,24 @@ A browser UI served by the same process, reachable from any device on your netwo
 
 ### Infrastructure
 - **Three channels** — terminal (interactive REPL), Telegram bot, and a web app (FastAPI + SSE).
-- **Two LLM providers** — Anthropic and OpenAI-compatible (OpenRouter, local llama.cpp, etc.).
-- **File tools** — read, write, edit, search, list, move, delete files, and run shell commands.
+- **Two LLM providers** — Anthropic and OpenAI-compatible. The OpenAI-compatible provider reaches OpenRouter and **local models (Ollama, LM Studio, vLLM) with no API key** via `OPENAI_BASE_URL`.
+- **Voice input** — send the Telegram bot a voice note and it transcribes on-device with faster-whisper (optional: `uv sync --extra voice`); the audio never leaves your machine.
+- **File & shell tools** — read, write, edit, search, list, move, delete files, and run shell commands. These run **only on the local terminal**; remote channels (Telegram, web) get read-only inspection plus the storage and Google tools, so a remote message can't reach your host.
 - **Permission modes** — confirm every action (`ask_each`), auto-allow reads (`allow_readonly`), or fully trusted (`allow_all`).
 - **Agent Skills** — reusable markdown-based skills discovered from `.aria/skills/`, activated inline with `/skill-name`.
 - **Slash commands** — switch provider, model, and temperature mid-session.
 - **Project instructions** — `AGENTS.md` files are loaded from the current directory upward and injected into the system prompt.
+
+### Memory
+
+ARIA keeps context across turns and sessions in three tiers, all in `aria.db`:
+- **Core** — short labelled facts about you, always injected into the prompt (the agent curates them with `set_memory` / `delete_memory`).
+- **Recall** — full-text note search (SQLite FTS5, BM25-ranked).
+- **Episodic** — the rolling conversation summary is persisted, so ARIA remembers the gist of past sessions after a restart.
+
+### Evaluation
+
+`evals/` measures real reliability: each scenario runs the real agent loop against the real model and asserts on the final database state, reporting `pass^k` (success on all k runs) and latency. Latest run: **8/8 scenarios pass^3, 24/24 runs, ~3.4s median** on `claude-haiku-4.5`. Run it with `uv run python -m evals`. It lives outside `tests/`, so CI never makes network calls.
 
 ## Usage examples
 
@@ -143,7 +165,13 @@ Make it easy for anyone to add connectors, channels, or tools:
 uv sync
 ```
 
-Set your API key (add to your shell profile to make it permanent):
+ARIA auto-loads a `.env` file from the project root at startup (real environment variables still take precedence), so the quickest setup is to copy the template and fill it in:
+
+```bash
+cp .env.example .env   # then edit .env with your keys
+```
+
+Or export the variables in your shell profile:
 
 ```bash
 # Anthropic (recommended)
@@ -182,6 +210,8 @@ export TELEGRAM_BOT_TOKEN="..."
 uv run aria
 ```
 
+For security, ARIA stays **locked** until you pair a chat: message the bot once and it replies with your chat id, then set `telegram_chat_id = <that id>` in `.aria.toml` and restart. Only the paired chat can drive the agent.
+
 ### Web app
 
 Set `channel = "web"` in `.aria.toml`, choose a secret token, and start ARIA:
@@ -192,6 +222,17 @@ uv run aria
 ```
 
 Open http://127.0.0.1:8765, paste the token, and optionally add it to your home screen to install the PWA.
+
+### Local model (Ollama)
+
+Run the model fully on your machine, no API key required:
+
+```bash
+ollama pull llama3.2
+export OPENAI_BASE_URL="http://localhost:11434/v1"
+```
+
+Then set `provider = "openai"` and `model = "llama3.2"` in `.aria.toml` and run `uv run aria`. The same works for any OpenAI-compatible server (LM Studio, vLLM).
 
 ## Configuration
 
