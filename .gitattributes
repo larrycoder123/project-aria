@@ -1,0 +1,16 @@
+# Files excluded from the submission archive built with `git archive`.
+# These are internal scaffolding used to BUILD the poster, not deliverables.
+#
+# Build the clean submission ZIP from the repo root with:
+#   git archive --format=zip -o ../aria-submission.zip HEAD
+#
+# git archive already omits .git, .venv, caches, .env, .aria.toml, and every
+# other untracked/gitignored file, so the archive is the tracked files minus
+# the export-ignored ones below.
+
+poster/CONTENT.md   export-ignore
+poster/ROADMAP.md   export-ignore
+poster/PLAN.md      export-ignore
+poster/README.md    export-ignore
+poster/.gitignore   export-ignore
+.gitattributes      export-ignore
