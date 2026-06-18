@@ -80,6 +80,24 @@ def test_default_tools_are_registered(tmp_path: Path, monkeypatch: pytest.Monkey
     }
 
 
+def test_remote_channel_excludes_shell_and_write_builtins(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A remote channel (telegram/web) must not expose shell or filesystem-mutating
+    tools, so a remote message cannot run commands or write files on the host."""
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
+
+    ctx = build(Config(channel="telegram"), _stub_prompt, cwd=tmp_path / "project")
+    names = {schema.name for schema in ctx.agent.registry.schemas()}
+
+    assert {"bash", "write", "edit", "move", "delete"}.isdisjoint(names)
+    # Read-only inspection and the core storage tools stay available.
+    assert {"read", "search", "list_files", "create_task", "create_note"} <= names
+
+
 def test_activate_skill_tool_is_registered_when_skills_exist(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

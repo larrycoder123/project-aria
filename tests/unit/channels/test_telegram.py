@@ -77,15 +77,16 @@ async def test_configured_chat_accepts_only_matching_chat(
     monkeypatch.setattr(channel, "_send_to_chat", send_to_chat)
 
     assert await channel._accept_chat(7) is False
-    assert channel._chat_id is None
     assert await channel._accept_chat(42) is True
     assert channel._chat_id == 42
     assert sent == [(7, "ARIA is not configured for this chat.")]
 
 
-async def test_unconfigured_chat_still_claims_first_session(
+async def test_unconfigured_channel_stays_locked_and_reveals_chat_id(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """With no allowed_chat_id the bot never binds to a chat (no first-chat-wins);
+    it only tells each sender how to pair, so a stranger cannot drive the agent."""
     channel = TelegramChannel(token="123:ABC")
     sent: list[tuple[int, str]] = []
 
@@ -94,9 +95,12 @@ async def test_unconfigured_chat_still_claims_first_session(
 
     monkeypatch.setattr(channel, "_send_to_chat", send_to_chat)
 
-    assert await channel._accept_chat(42) is True
+    assert await channel._accept_chat(42) is False
     assert await channel._accept_chat(7) is False
-    assert sent == [(7, "ARIA is already connected to another chat.")]
+    assert channel._chat_id is None
+    assert all("ARIA is locked" in text for _, text in sent)
+    assert any(cid == 42 and "telegram_chat_id = 42" in text for cid, text in sent)
+    assert any(cid == 7 and "telegram_chat_id = 7" in text for cid, text in sent)
 
 
 async def test_render_event_batches_text_until_turn_complete(
@@ -214,7 +218,7 @@ def _voice_update(chat_id: int) -> Update:
 async def test_voice_without_dependency_replies_with_install_hint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    channel = TelegramChannel(token="123:ABC")
+    channel = TelegramChannel(token="123:ABC", allowed_chat_id=42)
     sent: list[tuple[int, str]] = []
 
     async def send_to_chat(chat_id: int, text: str) -> None:
@@ -232,7 +236,7 @@ async def test_voice_without_dependency_replies_with_install_hint(
 async def test_voice_transcribes_and_enqueues_text(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    channel = TelegramChannel(token="123:ABC")
+    channel = TelegramChannel(token="123:ABC", allowed_chat_id=42)
     sent: list[tuple[int, str]] = []
 
     async def send_to_chat(chat_id: int, text: str) -> None:
@@ -255,7 +259,7 @@ async def test_voice_transcribes_and_enqueues_text(
 async def test_voice_with_no_speech_is_reported(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    channel = TelegramChannel(token="123:ABC")
+    channel = TelegramChannel(token="123:ABC", allowed_chat_id=42)
     sent: list[tuple[int, str]] = []
 
     async def send_to_chat(chat_id: int, text: str) -> None:

@@ -14,7 +14,7 @@ from aria.commands.model import model_command
 from aria.commands.provider import provider_command
 from aria.commands.registry import SlashCommands
 from aria.commands.temperature import temperature_command
-from aria.config import Config
+from aria.config import ChannelName, Config
 from aria.connectors.gcalendar import GCalendarConnector
 from aria.connectors.gmail import GmailConnector
 from aria.connectors.google_auth import GoogleAuthManager
@@ -27,6 +27,7 @@ from aria.skills.tool import ActivateSkill
 from aria.storage.sqlite import SQLiteStore
 from aria.tools.builtins import builtin_tools, gcalendar_tools, gmail_tools, storage_tools
 from aria.tools.memory import render_memory_blocks
+from aria.tools.protocol import Tool
 from aria.tools.registry import Registry
 
 
@@ -62,7 +63,7 @@ def build(
     async def save_summary(summary: str) -> None:
         await store.set_conversation_summary(summary)
 
-    tools = list(builtin_tools()) + list(storage_tools(store))
+    tools = list(_builtins_for_channel(config.channel)) + list(storage_tools(store))
 
     client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
     client_secret = os.environ.get("GOOGLE_CLIENT_SECRET", "")
@@ -155,3 +156,17 @@ def _permission_check(
         case "allow_all":
             return allow_all
     assert_never(config.permission_mode)
+
+
+def _builtins_for_channel(channel: ChannelName) -> tuple[Tool, ...]:
+    """Filesystem and shell tools are local-only.
+
+    Remote or unattended channels (telegram, web) must never run shell commands
+    or mutate the host filesystem: a single remote message could otherwise
+    compromise the machine. They keep only read-only inspection tools. The
+    terminal runs on the user's own trusted machine, so it keeps everything.
+    """
+    tools = builtin_tools()
+    if channel == "terminal":
+        return tools
+    return tuple(tool for tool in tools if tool.permission == "readonly")
