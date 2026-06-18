@@ -6,7 +6,13 @@ import pytest
 
 from aria.channels.telegram import TelegramChannel, _PendingPermission
 from aria.config import ConfigError
-from aria.events import TextDelta, ToolCallCompleted, TurnComplete
+from aria.events import (
+    TextDelta,
+    ToolCallCompleted,
+    ToolCallRequested,
+    ToolCallStarted,
+    TurnComplete,
+)
 from aria.models import PermissionDecision, ToolCall, ToolResult
 
 
@@ -125,7 +131,44 @@ async def test_render_event_marks_tool_error(
         ToolCallCompleted(result=ToolResult(tool_call_id="1", content="boom", is_error=True))
     )
 
-    assert sent == [(42, "tool error: boom\n")]
+    assert sent == [(42, "⚠️ boom\n")]
+
+
+async def test_render_event_sends_one_compact_tool_line(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    channel = TelegramChannel(token="123:ABC")
+    sent: list[tuple[int, str]] = []
+
+    async def send_to_chat(chat_id: int, text: str) -> None:
+        sent.append((chat_id, text))
+
+    monkeypatch.setattr(channel, "_send_to_chat", send_to_chat)
+    channel._active_chat_id = 42
+    call = ToolCall(id="call-1", name="list_tasks", arguments="{}")
+
+    await channel.render_event(ToolCallRequested(tool_call=call))
+    await channel.render_event(ToolCallStarted(tool_call=call))
+
+    assert sent == [(42, "⚙️ list_tasks\n")]
+
+
+async def test_render_event_shows_tool_arguments(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    channel = TelegramChannel(token="123:ABC")
+    sent: list[tuple[int, str]] = []
+
+    async def send_to_chat(chat_id: int, text: str) -> None:
+        sent.append((chat_id, text))
+
+    monkeypatch.setattr(channel, "_send_to_chat", send_to_chat)
+    channel._active_chat_id = 42
+    call = ToolCall(id="call-1", name="create_task", arguments='{"title":"demo"}')
+
+    await channel.render_event(ToolCallStarted(tool_call=call))
+
+    assert sent == [(42, '⚙️ create_task {"title":"demo"}\n')]
 
 
 def test_requires_token(monkeypatch: pytest.MonkeyPatch) -> None:
