@@ -1,16 +1,28 @@
 # Files excluded from the submission archive built with `git archive`.
-# These are internal scaffolding used to BUILD the poster, not deliverables.
+# These are internal/build artifacts, not things a professor auditing the
+# project needs.
 #
-# Build the clean submission ZIP from the repo root with:
+# Build a clean, self-contained submission folder (then zip it yourself):
+#   git archive HEAD | tar -x -C submission/aria
+# Or a ZIP directly:
 #   git archive --format=zip -o ../aria-submission.zip HEAD
 #
 # git archive already omits .git, .venv, caches, .env, .aria.toml, and every
 # other untracked/gitignored file, so the archive is the tracked files minus
 # the export-ignored ones below.
 
+# Poster build sources (the deliverable is poster/poster.pdf):
 poster/CONTENT.md   export-ignore
 poster/ROADMAP.md   export-ignore
 poster/PLAN.md      export-ignore
 poster/README.md    export-ignore
 poster/.gitignore   export-ignore
+poster/poster.html  export-ignore
+poster/logo.svg     export-ignore
+poster/qr.svg       export-ignore
+
+# Internal video-recording guide (the deliverable is the video itself):
+docs/demo-script.md export-ignore
+
+# Archive meta:
 .gitattributes      export-ignore

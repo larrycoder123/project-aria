@@ -9,6 +9,9 @@ wheels/
 # Virtual environments
 .venv
 
+# Local staging folder for assembling the submission (git archive target)
+/submission/
+
 # Tooling caches
 .mypy_cache/
 .pytest_cache/
