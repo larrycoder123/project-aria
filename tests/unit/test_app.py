@@ -1,5 +1,6 @@
 """Unit tests for app wiring that isn't covered by integration tests."""
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,8 @@ from aria.app import build
 from aria.config import Config, load_config
 from aria.models import PermissionDecision, ToolCall
 from tests.fakes.fake_provider import FakeProvider
+
+_EXAMPLE_MCP_SERVER = Path(__file__).resolve().parents[2] / "examples" / "mcp_server.py"
 
 
 async def _stub_prompt(_call: ToolCall) -> PermissionDecision:
@@ -96,6 +99,62 @@ def test_remote_channel_excludes_shell_and_write_builtins(
     assert {"bash", "write", "edit", "move", "delete"}.isdisjoint(names)
     # Read-only inspection and the core storage tools stay available.
     assert {"read", "search", "list_files", "create_task", "create_note"} <= names
+
+
+def test_mcp_tools_register_on_terminal_channel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
+    config = Config(
+        channel="terminal",
+        mcp_server_command=sys.executable,
+        mcp_server_args=(str(_EXAMPLE_MCP_SERVER),),
+    )
+
+    ctx = build(config, _stub_prompt, cwd=tmp_path / "project")
+    names = {schema.name for schema in ctx.agent.registry.schemas()}
+
+    assert {"mcp_calculate", "mcp_word_count"} <= names
+
+
+def test_mcp_tools_skipped_on_remote_channel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """External MCP tools follow the host-tool safeguard: never on remote channels."""
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
+    config = Config(
+        channel="web",
+        mcp_server_command=sys.executable,
+        mcp_server_args=(str(_EXAMPLE_MCP_SERVER),),
+    )
+
+    ctx = build(config, _stub_prompt, cwd=tmp_path / "project")
+    names = {schema.name for schema in ctx.agent.registry.schemas()}
+
+    assert not any(name.startswith("mcp_") for name in names)
+
+
+def test_mcp_unreachable_server_degrades_gracefully(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A missing or broken MCP server must not block startup."""
+    monkeypatch.setattr("aria.app.build_provider", lambda _cfg: FakeProvider(scripts=[]))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
+    config = Config(channel="terminal", mcp_server_command="aria-no-such-mcp-command")
+
+    ctx = build(config, _stub_prompt, cwd=tmp_path / "project")
+    names = {schema.name for schema in ctx.agent.registry.schemas()}
+
+    assert not any(name.startswith("mcp_") for name in names)
+    assert "read" in names  # the rest of the app is intact
 
 
 def test_activate_skill_tool_is_registered_when_skills_exist(

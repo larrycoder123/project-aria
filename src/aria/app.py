@@ -1,11 +1,14 @@
 """Application composition root."""
 
+import asyncio
+import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import assert_never
 
 import platformdirs
+from mcp import StdioServerParameters
 
 from aria.agent.loop import Agent
 from aria.agent.prompt import assemble_system_prompt
@@ -19,6 +22,7 @@ from aria.config import ChannelName, Config
 from aria.connectors.gcalendar import GCalendarConnector
 from aria.connectors.gmail import GmailConnector
 from aria.connectors.google_auth import GoogleAuthManager
+from aria.connectors.mcp import discover_mcp_tools
 from aria.instructions import load_agent_instruction_files
 from aria.models import PermissionCheck
 from aria.permissions import allow_all, allow_readonly, ask_each, deny_all
@@ -30,6 +34,8 @@ from aria.tools.builtins import builtin_tools, gcalendar_tools, gmail_tools, sto
 from aria.tools.memory import render_memory_blocks
 from aria.tools.protocol import Tool
 from aria.tools.registry import Registry
+
+_logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +81,7 @@ def build(
         gcal = GCalendarConnector(auth, timezone=config.timezone)
         tools += list(gmail_tools(gmail, auth))
         tools += list(gcalendar_tools(gcal))
+    tools += _mcp_tools(config)
     if skills.skills:
         tools.append(ActivateSkill(skills))
     registry = Registry(tools)
@@ -138,6 +145,38 @@ def build(
         command_context=command_context,
         skills=skills,
     )
+
+
+def _mcp_tools(config: Config) -> list[Tool]:
+    """Discover the configured MCP server's tools, or none if it is unreachable.
+
+    Terminal-only: MCP tools come from an external process, so they follow the
+    same remote-channel safeguard as host tools and are never exposed on the
+    telegram or web channels. Discovery failures degrade gracefully (logged, no
+    tools), so a broken or missing server never blocks startup.
+    """
+    if not config.mcp_server_command:
+        return []
+    if config.channel != "terminal":
+        _logger.info(
+            "MCP server configured but skipped on the %s channel (terminal only)",
+            config.channel,
+        )
+        return []
+    params = StdioServerParameters(
+        command=config.mcp_server_command, args=list(config.mcp_server_args)
+    )
+    try:
+        adapters = asyncio.run(discover_mcp_tools(params))
+    except Exception:
+        _logger.warning(
+            "MCP server %r unreachable; continuing without its tools",
+            config.mcp_server_command,
+            exc_info=True,
+        )
+        return []
+    _logger.info("loaded %d MCP tool(s) from %r", len(adapters), config.mcp_server_command)
+    return list(adapters)
 
 
 def _permission_check(

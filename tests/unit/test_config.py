@@ -253,3 +253,29 @@ def test_unknown_timezone_raises(tmp_path: Path) -> None:
 
     with pytest.raises(ConfigError, match="timezone"):
         load_config(cwd=tmp_path, user_config_path=user_path)
+
+
+def test_mcp_server_defaults_to_unset(tmp_path: Path) -> None:
+    config = load_config(cwd=tmp_path, user_config_path=tmp_path / "missing.toml")
+    assert config.mcp_server_command is None
+    assert config.mcp_server_args == ()
+
+
+def test_mcp_server_command_and_args_parse(tmp_path: Path) -> None:
+    user_path = tmp_path / "user.toml"
+    _write(
+        user_path,
+        'mcp_server_command = "python"\nmcp_server_args = ["examples/mcp_server.py", "--flag"]\n',
+    )
+
+    config = load_config(cwd=tmp_path / "elsewhere", user_config_path=user_path)
+    assert config.mcp_server_command == "python"
+    assert config.mcp_server_args == ("examples/mcp_server.py", "--flag")
+
+
+def test_mcp_server_args_must_be_list_of_strings(tmp_path: Path) -> None:
+    user_path = tmp_path / "user.toml"
+    _write(user_path, "mcp_server_args = [1, 2, 3]\n")
+
+    with pytest.raises(ConfigError, match="mcp_server_args"):
+        load_config(cwd=tmp_path, user_config_path=user_path)
