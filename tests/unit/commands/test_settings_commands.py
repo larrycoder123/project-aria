@@ -1,4 +1,4 @@
-"""Unit tests for slash commands that mutate runtime settings."""
+"""Unit tests for the settings slash commands (read + write)."""
 
 from pathlib import Path
 
@@ -9,6 +9,7 @@ from aria.commands.context import CommandContext
 from aria.commands.model import model_command
 from aria.commands.provider import provider_command
 from aria.commands.registry import SlashCommandError
+from aria.commands.settings import settings_command
 from aria.commands.temperature import temperature_command
 from aria.config import Config, load_config
 from aria.models import PermissionDecision, ToolCall
@@ -115,3 +116,46 @@ async def test_provider_command_rejects_unknown_provider(tmp_path: Path) -> None
 
     assert context.config.provider == "openai"
     assert not context.save_path.exists()
+
+
+async def test_settings_command_renders_effective_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-present")
+    agent = Agent(
+        provider=FakeProvider(scripts=[], model="m", temperature=0.7),
+        registry=Registry(),
+        check_permission=_allow,
+    )
+    config = Config(
+        provider="openai",
+        model="gpt-4o-mini",
+        temperature=0.3,
+        timezone="Europe/Vienna",
+        permission_mode="allow_all",
+        channel="web",
+        max_iterations=12,
+    )
+    context = CommandContext(agent=agent, config=config, save_path=tmp_path / "config.toml")
+
+    result = await settings_command(context).handler([])
+
+    assert "provider: openai (key: env)" in result
+    assert "model: gpt-4o-mini" in result
+    assert "temperature: 0.3" in result
+    assert "permission_mode: allow_all" in result
+    assert "timezone: Europe/Vienna" in result
+    assert "channel: web" in result
+    assert "max_iterations: 12" in result
+    # Read-only command: it must never persist anything.
+    assert not context.save_path.exists()
+
+
+async def test_settings_command_marks_scheduler_off_and_default_prompt(tmp_path: Path) -> None:
+    context = _context(tmp_path)  # Config() defaults: schedulers unset, no custom prompt
+
+    result = await settings_command(context).handler([])
+
+    assert "daily_briefing (UTC): off" in result
+    assert "weekly_review (UTC): off" in result
+    assert "system_prompt: default" in result
