@@ -97,7 +97,7 @@ channels/            — user interfaces behind Channel Protocol
   registry.py        — build_channel(config)
 
 skills/              — markdown-based skill discovery from .aria/skills/
-commands/            — /model, /provider, /temperature slash commands
+commands/            — /model, /provider, /temperature, /settings slash commands
 permissions.py       — ask_each, allow_readonly, allow_all
 models.py            — ToolCall, ToolResult, ToolSchema, Message (shared types)
 events.py            — AgentEvent stream types (TextDelta, ToolCallRequested, etc.)
@@ -107,18 +107,18 @@ events.py            — AgentEvent stream types (TextDelta, ToolCallRequested, 
 
 ## What's implemented
 
-### Phase A — SQLite persistence
+### SQLite persistence
 - `storage/` module with `SQLiteStore` backed by aiosqlite
 - DB location: `%LOCALAPPDATA%\aria\aria\aria.db` (Windows) / `~/.local/share/aria/aria.db` (Linux)
-- 14 agent tools: tasks (4), notes (5, incl. ranked `search_notes`), local calendar events (3), memory blocks (2)
+- 14 storage/memory tools: tasks (4), notes (5, incl. ranked `search_notes`), local calendar events (3), memory blocks (2)
 
-### Phase B — Google connectors
+### Google connectors
 - `connectors/` module with `GoogleAuthManager` (OAuth2 browser flow, token stored in `tokens/google.json`)
 - Gmail: 5 tools — `authenticate_google`, `list_emails`, `read_email`, `send_email`, `search_emails`
 - Google Calendar: 3 tools — `list_google_events`, `create_google_event`, `delete_google_event`
 - Tools only registered when `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set — zero impact otherwise
 
-### Phase C — Scheduled jobs
+### Scheduled jobs
 - `scheduler.py` — `Scheduler` class wraps `AsyncIOScheduler`
 - Two jobs: `scheduler_daily_briefing` (daily at HH:MM) and `scheduler_weekly_review` (weekday at HH:MM)
 - Scheduler uses a dedicated `scheduler_agent` confined to read-only tools (`allow_readonly(deny_all, ...)`, denied calls logged) with its own conversation state
@@ -129,7 +129,7 @@ events.py            — AgentEvent stream types (TextDelta, ToolCallRequested, 
   scheduler_weekly_review = "Monday 07:00"
   ```
 
-### Phase D — Web channel
+### Web channel
 - `channels/web.py` — FastAPI app served in the same asyncio loop, behind the `Channel` Protocol
 - Streaming chat over SSE, collapsible tool-call cards, interactive approve/deny in `ask_each`
 - Settings page (`GET`/`POST /api/settings`): live model/temperature, persist provider/permission_mode/scheduler to `.aria.toml` with a restart notice
@@ -139,6 +139,18 @@ events.py            — AgentEvent stream types (TextDelta, ToolCallRequested, 
 ### Persistent memory blocks
 - `memory_blocks` table in `aria.db`; `set_memory` / `delete_memory` tools let the agent curate short labelled facts about the user
 - Injected into the system prompt every turn via an opt-in `memory_loader` on `Agent`, shared between the chat agent and the read-only scheduler agent, so they persist across sessions and jobs
+
+### Timezone-aware dates
+- Configurable IANA `timezone` (`config.py`); the prompt injects today's date in that zone, and the Google Calendar connector stamps event times with it, so "1pm" means 1pm local, not UTC
+
+### On-device voice input (Telegram)
+- Send the bot a voice note; faster-whisper transcribes it locally (optional `uv sync --extra voice`) and the audio never leaves the machine
+
+### Remote-channel security
+- Telegram stays locked until a `telegram_chat_id` is paired; shell and filesystem-mutating tools are confined to the local terminal and removed on the telegram/web channels
+
+### MCP client
+- One configured MCP server's tools are discovered at startup and exposed as `mcp_<tool>` (`connectors/mcp.py`), a fresh `ClientSession` per call; terminal-channel only; example server in `examples/mcp_server.py`
 
 ---
 
@@ -150,12 +162,15 @@ File: `.aria.toml` (project) or `~/.config/aria/config.toml` (user). **Never put
 provider = "anthropic"           # "anthropic" | "openai"
 model = "claude-sonnet-4-6"
 temperature = 0.7
+timezone = "UTC"                 # any IANA name, e.g. "Europe/Vienna"
 permission_mode = "allow_all"    # "ask_each" | "allow_readonly" | "allow_all"
 max_iterations = 25
 channel = "terminal"             # "terminal" | "telegram" | "web"
 telegram_chat_id = 123456789     # required for telegram channel
 scheduler_daily_briefing = "06:00"
 scheduler_weekly_review = "Monday 07:00"
+mcp_server_command = "python"                  # optional MCP server (terminal channel only)
+mcp_server_args = ["examples/mcp_server.py"]
 ```
 
 ---
