@@ -1,0 +1,15 @@
+# Keep the build context small and never bake in secrets or local state.
+.git
+.venv
+__pycache__
+*.pyc
+.env
+.aria.toml
+tokens/
+*.db
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.playwright-mcp
+.codex
+poster/poster.pdf
