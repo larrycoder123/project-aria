@@ -54,7 +54,9 @@ def _eval(node: ast.expr) -> float:
 @mcp.tool()
 def calculate(expression: str) -> str:
     """Evaluate a basic arithmetic expression, e.g. '1234 * 5678' or '240 * 0.15 + 30'."""
-    return str(_eval(ast.parse(expression, mode="eval").body))
+    result = _eval(ast.parse(expression, mode="eval").body)
+    # Show whole results as integers ("7006652", not "7006652.0").
+    return str(int(result)) if result.is_integer() else str(result)
 
 
 @mcp.tool()
