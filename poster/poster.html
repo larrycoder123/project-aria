@@ -264,7 +264,7 @@
     <div class="title">
       <h1>ARIA</h1>
       <div class="descriptor">A self-hosted, LLM-powered personal assistant</div>
-      <p class="thesis">One LLM agent runs your tasks, calendar, notes and email, <b>private by default</b> and <b>modular by design</b>, all on your own machine.</p>
+      <p class="thesis">One LLM agent runs your tasks, calendar, notes and email — <b>local-first</b> and <b>modular by design</b>, with your data on your own machine.</p>
       <div class="members"><span class="grp">Group 52</span> &nbsp;·&nbsp; <b>Michael Bösch</b> &nbsp;·&nbsp; <b>Gabriel Natter</b> &nbsp;·&nbsp; <b>Elias Grabherr</b></div>
       <div class="repo">Self-hosted · MIT · <b>github.com/CodedbyEli/aria</b></div>
     </div>
@@ -272,8 +272,8 @@
     <div class="stats">
       <div class="stat"><div class="n">30</div><div class="l">Agent tools · 8 categories</div></div>
       <div class="stat"><div class="n">3</div><div class="l">Channels · terminal, Telegram, web</div></div>
-      <div class="stat"><div class="n">Any</div><div class="l">LLM model · provider-independent</div></div>
-      <div class="stat hero"><div class="n">100%</div><div class="l">Local · your data stays yours</div></div>
+      <div class="stat"><div class="n">Any</div><div class="l">model · hosted or local via Ollama</div></div>
+      <div class="stat hero"><div class="n">100%</div><div class="l">Local data · SQLite on your machine</div></div>
     </div>
 
     <div class="p1-cols">
@@ -285,10 +285,10 @@
       <div>
         <div class="sec"><div class="sec-top"><svg class="ic"><use href="#i-msg"/></svg><h2>Questions we answer</h2></div><div class="rule"></div></div>
         <div class="qs">
-          <div class="qrow">Can one LLM agent manage real personal data conversationally and reliably?</div>
-          <div class="qrow">Can it be self-hosted and private, with data staying on your own machine?</div>
-          <div class="qrow">Can new channels, tools and providers plug in without touching the core?</div>
-          <div class="qrow">Can it act proactively on a schedule, without write-access risk?</div>
+          <div class="qrow">Can one LLM agent manage real personal data conversationally and reliably? <b style="color:var(--ok)">Yes — 8/8 eval scenarios pass^3.</b></div>
+          <div class="qrow">Can it be self-hosted, with data on your own machine? <b style="color:var(--ok)">Yes — local SQLite; fully private with a local model.</b></div>
+          <div class="qrow">Can new channels, tools and providers plug in without touching the core? <b style="color:var(--ok)">Yes — four Protocol seams, one composition root.</b></div>
+          <div class="qrow">Can it act proactively on a schedule, without write-access risk? <b style="color:var(--ok)">Yes — a read-only scheduler agent.</b></div>
         </div>
       </div>
 
@@ -451,7 +451,7 @@
         <div class="dd">
           <div class="dd-item"><svg><use href="#i-puzzle"/></svg><div><div class="h">Protocols + one composition root</div><div class="d">The core never imports a concrete tool, channel or provider.</div></div></div>
           <div class="dd-item"><svg><use href="#i-recover"/></svg><div><div class="h">Tool errors as LLM input</div><div class="d">Failures are fed back, not raised, so the agent recovers.</div></div></div>
-          <div class="dd-item"><svg><use href="#i-shield-check"/></svg><div><div class="h">Read-only scheduler agent</div><div class="d">Background jobs are sandboxed to read-only tools.</div></div></div>
+          <div class="dd-item"><svg><use href="#i-shield-check"/></svg><div><div class="h">Read-only scheduler agent</div><div class="d">Background jobs are confined to read-only tools.</div></div></div>
           <div class="dd-item"><svg><use href="#i-scissors"/></svg><div><div class="h">History auto-compaction</div><div class="d">A heuristic keeps long chats within the context budget.</div></div></div>
         </div>
       </div>
@@ -471,7 +471,7 @@
           <div class="wl-item"><svg><use href="#i-arrow-right"/></svg><div>Connectors are hand-coded <span class="to">→ speak MCP, consume any server</span></div></div>
           <div class="wl-item"><svg><use href="#i-arrow-right"/></svg><div>No place to share them <span class="to">→ a community store for drop-in connectors</span></div></div>
           <div class="wl-item"><svg><use href="#i-arrow-right"/></svg><div>Flat memory blocks <span class="to">→ local semantic search (sqlite-vec)</span></div></div>
-          <div class="wl-item"><svg><use href="#i-arrow-right"/></svg><div>No quantitative eval <span class="to">→ ARIA-bench, tool-calling tests in CI</span></div></div>
+          <div class="wl-item"><svg><use href="#i-arrow-right"/></svg><div>Eval is single-model <span class="to">→ broaden ARIA-bench, run it in CI</span></div></div>
         </div>
       </div>
     </div>
