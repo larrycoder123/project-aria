@@ -59,7 +59,7 @@ family (Codex) to stress-test the project. Its top findings and our responses:
 | Telegram first-chat-wins + shell tools = remote-to-host compromise (**Critical**) | Fixed: chat allowlist + host tools off remote channels. |
 | "100% local / private" is false; the cloud LLM sees everything (**High**) | Honesty pass across poster + README; local-model support added. |
 | Tests prove plumbing (FakeProvider), not real-model reliability (**High**) | The new eval runs the real model end to end; it complements the unit suite. |
-| Modularity slightly overstated — connectors have no Protocol (**Medium**) | Softened the claim; the Protocol seams are providers/tools/storage/channels, which is what we now say. |
+| Modularity slightly overstated — connectors have no Protocol (**Medium**) | Softened the claim, then made it concrete: an **MCP client** now plugs an external tool server into the Tool seam (`mcp_<tool>`), discovered at startup with no agent-core changes. |
 | Persistence has no migration/versioning (**High**) | Acknowledged; deferred (see below). |
 
 ---
@@ -77,8 +77,18 @@ family (Codex) to stress-test the project. Its top findings and our responses:
 - **Key-free local model endpoints** — Ollama / LM Studio / vLLM.
 - **Remote-channel security** — Telegram chat allowlist + host tools confined to
   the local terminal.
+- **MCP client (Phase E modularity)** — use tools from an external Model Context
+  Protocol server, discovered at startup and exposed as `mcp_<tool>` with no
+  agent-core changes. Terminal-only for safety; example server in
+  `examples/mcp_server.py`.
 
-Every addition shipped on its own branch with tests; the suite is at 453 tests,
+Polish before the demo: web settings now show current values, a `/settings`
+command prints the effective config, the web token auto-generates when unset,
+tool-call output across channels drops the raw JSON args (kept in the logs), and
+a Google Calendar timezone fix means a "1pm" event is created at 1pm local, not
+UTC.
+
+Every addition shipped on its own branch with tests; the suite is at 476 tests,
 all green under `ruff`, `ruff format --check`, and `mypy .` (strict).
 
 ---
