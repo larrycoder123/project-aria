@@ -3,15 +3,18 @@
 import asyncio
 import logging
 import os
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
-from telegram import Update
+from telegram import Update, Voice
 from telegram.constants import ParseMode
 from telegram.error import BadRequest
 from telegram.ext import Application, ContextTypes, MessageHandler, filters
 
 from aria.agent.loop import Agent
+from aria.channels import transcribe
 from aria.channels.base import BaseChannel
 from aria.channels.formatting import truncate
 from aria.channels.telegram_html import to_telegram_html
@@ -31,6 +34,8 @@ from aria.models import PermissionDecision, ToolCall
 from aria.skills import SkillCatalog
 
 _MAX_MESSAGE_LENGTH = 4096
+
+_VOICE_DISABLED_HINT = "Voice input isn't enabled. Install it with: uv sync --extra voice"
 
 _logger = logging.getLogger(__name__)
 
@@ -94,6 +99,7 @@ class TelegramChannel(BaseChannel):
     ) -> None:
         """Run the Telegram polling loop until cancelled."""
         self._application.add_handler(MessageHandler(filters.TEXT, self._receive_text))
+        self._application.add_handler(MessageHandler(filters.VOICE, self._receive_voice))
         updater = self._application.updater
         if updater is None:
             raise AriaError("telegram polling requires an application updater")
@@ -177,6 +183,47 @@ class TelegramChannel(BaseChannel):
         if await self._resolve_permission(chat.id, text):
             return
         await self._incoming.put(_IncomingMessage(chat_id=chat.id, text=text))
+
+    async def _receive_voice(
+        self,
+        update: Update,
+        _context: ContextTypes.DEFAULT_TYPE,
+    ) -> None:
+        """Transcribe a voice note on-device, then route the text like any message."""
+        message = update.effective_message
+        chat = update.effective_chat
+        if message is None or chat is None or message.voice is None:
+            return
+        if not await self._accept_chat(chat.id):
+            return
+        if not transcribe.is_available():
+            await self._send_to_chat(chat.id, _VOICE_DISABLED_HINT)
+            return
+        try:
+            text = await self._transcribe_voice(message.voice)
+        except Exception as exc:
+            # Transcription is best-effort: a decode or model error should reply,
+            # never crash the polling loop. We catch broadly on purpose.
+            _logger.warning("voice transcription failed", exc_info=True)
+            await self._send_to_chat(
+                chat.id, f"Sorry, I couldn't transcribe that voice message ({exc})."
+            )
+            return
+        if not text:
+            await self._send_to_chat(
+                chat.id, "I couldn't make out any words in that voice message."
+            )
+            return
+        await self._send_to_chat(chat.id, f"🎙️ heard: {text}")
+        await self._incoming.put(_IncomingMessage(chat_id=chat.id, text=text))
+
+    async def _transcribe_voice(self, voice: Voice) -> str:
+        """Download the Telegram voice file and transcribe it locally."""
+        telegram_file = await voice.get_file()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "voice.ogg"
+            await telegram_file.download_to_drive(str(path))
+            return await transcribe.transcribe_audio(path)
 
     async def _accept_chat(self, chat_id: int) -> bool:
         if self._allowed_chat_id is not None and self._allowed_chat_id != chat_id:
