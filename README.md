@@ -140,8 +140,8 @@ First-time setup:
 ARIA runs agent turns autonomously on a cron schedule and sends the output to the configured channel. Enable in `.aria.toml`:
 
 ```toml
-scheduler_daily_briefing = "08:00"    # every day at 08:00 UTC
-scheduler_weekly_review = "Monday 09:00"  # every Monday at 09:00 UTC
+scheduler_daily_briefing = "08:00"    # every day at 08:00 in your configured timezone
+scheduler_weekly_review = "Monday 09:00"  # every Monday at 09:00, your timezone
 ```
 
 - **Daily briefing** — lists open tasks and today's calendar events (Google Calendar if authenticated, local otherwise)

@@ -61,8 +61,8 @@ sequenceDiagram
 | `provider`, `permission_mode`, `timezone`, `scheduler_*` | **after restart** | each wires up at startup (a new provider client/key, the permission check, the prompt's date line, APScheduler jobs); the panel shows "restart to apply" |
 | API keys | **after restart** | the provider client reads its key when it is built at startup |
 
-Scheduler times are interpreted in **UTC**, separate from the `timezone` setting
-(which controls date reasoning and Google Calendar event times).
+Scheduler times are interpreted in the configured **`timezone`** (default UTC), the
+same zone used for date reasoning and Google Calendar event times.
 
 The read-only `/settings` command prints the current effective config in any
 channel, including the active provider's key source (`env` / `file` / `unset`).
