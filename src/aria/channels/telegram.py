@@ -133,10 +133,13 @@ class TelegramChannel(BaseChannel):
                 # details; a separate "requested" line would just be noise.
                 await self._flush_assistant_text()
             case ToolCallStarted():
+                # Keep the full args in the server-side log, but show the user only
+                # the tool name. A raw JSON dict in the chat looked sketchy, and the
+                # result line plus the natural-language reply already explain it.
                 args = truncate(event.tool_call.arguments)
                 suffix = "" if args in ("", "{}") else f" {args}"
                 _logger.info("tool: %s%s", event.tool_call.name, suffix)
-                await self.send_text(f"⚙️ {event.tool_call.name}{suffix}")
+                await self.send_text(f"⚙️ {event.tool_call.name}")
             case ToolCallCompleted():
                 icon = "⚠️" if event.result.is_error else "✅"
                 _logger.info("%s %s", icon, truncate(event.result.content))
