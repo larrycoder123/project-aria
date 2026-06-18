@@ -160,8 +160,9 @@ async def test_render_event_sends_one_compact_tool_line(
     assert sent == [(42, "⚙️ list_tasks\n")]
 
 
-async def test_render_event_shows_tool_arguments(
+async def test_render_event_omits_tool_args_from_message_but_logs_them(
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     channel = TelegramChannel(token="123:ABC")
     sent: list[tuple[int, str]] = []
@@ -173,9 +174,13 @@ async def test_render_event_shows_tool_arguments(
     channel._active_chat_id = 42
     call = ToolCall(id="call-1", name="create_task", arguments='{"title":"demo"}')
 
-    await channel.render_event(ToolCallStarted(tool_call=call))
+    with caplog.at_level("INFO", logger="aria.channels.telegram"):
+        await channel.render_event(ToolCallStarted(tool_call=call))
 
-    assert sent == [(42, '⚙️ create_task {"title":"demo"}\n')]
+    # The chat shows just the tool name (no raw JSON dict)...
+    assert sent == [(42, "⚙️ create_task\n")]
+    # ...but the full args stay in the server-side log for the operator.
+    assert '{"title":"demo"}' in caplog.text
 
 
 def test_requires_token(monkeypatch: pytest.MonkeyPatch) -> None:

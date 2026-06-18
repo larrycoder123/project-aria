@@ -1,7 +1,7 @@
 """Shared behavior for text-oriented channels."""
 
 from aria.agent.loop import Agent
-from aria.channels.formatting import format_tool_result, truncate
+from aria.channels.formatting import format_tool_result
 from aria.commands.registry import SlashCommandError, SlashCommands
 from aria.events import (
     AgentEvent,
@@ -57,13 +57,12 @@ class BaseChannel:
             case TextDelta():
                 await self.send_text(event.text, end="")
             case ToolCallRequested():
-                args = truncate(event.tool_call.arguments)
-                await self.send_text(
-                    f"\ntool requested: {event.tool_call.name} {args}",
-                    style="dim",
-                )
+                # The compact line on ToolCallStarted names the tool; the raw JSON
+                # args would clutter the transcript (the same "sketchy dict" we
+                # dropped from Telegram), so they are intentionally not shown.
+                pass
             case ToolCallStarted():
-                await self.send_text(f"tool started: {event.tool_call.name}", style="dim")
+                await self.send_text(f"\n→ {event.tool_call.name}", style="dim")
             case ToolCallCompleted():
                 await self.send_text(
                     format_tool_result(event.result),
