@@ -104,8 +104,14 @@ INDEX_HTML = r"""<!doctype html>
         <option value="anthropic">anthropic</option>
       </select>
     </label>
-    <label>Model <input name="model" type="text" autocomplete="off" /></label>
-    <label>Temperature <input name="temperature" type="number" min="0" max="2" step="0.1" /></label>
+    <label>Model
+      <input name="model" type="text" autocomplete="off"
+             placeholder="e.g. gpt-4o-mini or claude-sonnet-4-6" />
+    </label>
+    <label>Temperature
+      <input name="temperature" type="number" min="0" max="2" step="0.1"
+             placeholder="0.0 to 2.0 (default 0.7)" />
+    </label>
     <label>Permission mode
       <select name="permission_mode">
         <option value="ask_each">ask_each</option>
@@ -114,13 +120,20 @@ INDEX_HTML = r"""<!doctype html>
       </select>
     </label>
     <label>Timezone
-      <input name="timezone" type="text" autocomplete="off" placeholder="e.g. Europe/Vienna" />
+      <input name="timezone" type="text" autocomplete="off"
+             placeholder="IANA name, e.g. Europe/Vienna (blank = UTC)" />
     </label>
     <label>Daily briefing (UTC)
-      <input name="scheduler_daily_briefing" type="text" placeholder="06:00" />
+      <input name="scheduler_daily_briefing" type="text"
+             placeholder="e.g. 06:00 (blank = off)" />
     </label>
     <label>Weekly review (UTC)
-      <input name="scheduler_weekly_review" type="text" placeholder="Monday 07:00" />
+      <input name="scheduler_weekly_review" type="text"
+             placeholder="e.g. Monday 07:00 (blank = off)" />
+    </label>
+    <label>Max iterations
+      <input name="max_iterations" type="text" disabled
+             title="Configured in .aria.toml; takes effect at startup" />
     </label>
     <div class="settings-actions">
       <button type="submit">Save</button>
@@ -412,6 +425,8 @@ async function loadSettings() {
     }
     const temp = settingsForm.elements['temperature'];
     if (temp) temp.value = data.temperature == null ? '' : data.temperature;
+    const maxIter = settingsForm.elements['max_iterations'];
+    if (maxIter) maxIter.value = data.max_iterations == null ? '' : data.max_iterations;
     renderKeyStatus(data.keys || {});
     settingsMsg.textContent = '';
   } catch (err) {
