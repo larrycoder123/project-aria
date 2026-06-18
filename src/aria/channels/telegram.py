@@ -65,7 +65,7 @@ class TelegramChannel(BaseChannel):
         )
         self._incoming: asyncio.Queue[_IncomingMessage] = asyncio.Queue()
         self._allowed_chat_id = allowed_chat_id
-        self._chat_id: int | None = None
+        self._chat_id: int | None = allowed_chat_id
         self._active_chat_id: int | None = None
         self._pending_permission: _PendingPermission | None = None
         self._assistant_text_parts: list[str] = []
@@ -226,16 +226,20 @@ class TelegramChannel(BaseChannel):
             return await transcribe.transcribe_audio(path)
 
     async def _accept_chat(self, chat_id: int) -> bool:
-        if self._allowed_chat_id is not None and self._allowed_chat_id != chat_id:
+        if self._allowed_chat_id is None:
+            # No allowlist set: stay locked and never bind to a chat. Reveal the
+            # chat id so the owner can pair, but process nothing. Without this the
+            # first stranger to message the bot would drive an agent with tools.
+            await self._send_to_chat(
+                chat_id,
+                "ARIA is locked. To pair this chat, set "
+                f"telegram_chat_id = {chat_id} in .aria.toml and restart.",
+            )
+            return False
+        if self._allowed_chat_id != chat_id:
             await self._send_to_chat(chat_id, "ARIA is not configured for this chat.")
             return False
-        if self._chat_id is None:
-            self._chat_id = chat_id
-            return True
-        if self._chat_id == chat_id:
-            return True
-        await self._send_to_chat(chat_id, "ARIA is already connected to another chat.")
-        return False
+        return True
 
     async def _resolve_permission(self, chat_id: int, text: str) -> bool:
         pending = self._pending_permission
