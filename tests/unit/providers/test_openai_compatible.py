@@ -11,6 +11,7 @@ from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from typing import cast
 
+import pytest
 from openai import AsyncOpenAI, omit
 from openai.types.chat import ChatCompletionChunk
 from openai.types.chat.chat_completion_chunk import (
@@ -20,6 +21,7 @@ from openai.types.chat.chat_completion_chunk import (
     ChoiceDeltaToolCallFunction,
 )
 
+from aria.config import Config
 from aria.events import TextDelta, ToolCallRequested
 from aria.models import Message, ToolCall, ToolSchema
 from aria.providers.openai_compatible import (
@@ -27,6 +29,7 @@ from aria.providers.openai_compatible import (
     _to_api_message,
     _to_api_tool,
     _translate,
+    from_config,
 )
 
 # --- translation tests --------------------------------------------------------
@@ -245,6 +248,37 @@ async def test_provider_forwards_generation_settings() -> None:
     kwargs = client.chat.completions.last_kwargs
     assert kwargs["temperature"] == 0.2
     assert kwargs["max_tokens"] == 123
+
+
+# --- from_config (local-model support) ----------------------------------------
+
+
+def test_from_config_uses_placeholder_key_for_local_endpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A local server like Ollama needs no key, but the SDK requires one; we fill
+    in a placeholder so OPENAI_BASE_URL alone is enough to run fully local."""
+    monkeypatch.setattr(
+        "aria.providers.openai_compatible.resolve_provider_key", lambda _provider: None
+    )
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://localhost:11434/v1")
+
+    provider = from_config(Config(model="llama3.2"))
+
+    assert provider.client.api_key == "not-needed"
+    assert str(provider.client.base_url).startswith("http://localhost:11434")
+    assert provider.model == "llama3.2"
+
+
+def test_from_config_keeps_real_key_when_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "aria.providers.openai_compatible.resolve_provider_key", lambda _provider: "sk-real"
+    )
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
+
+    provider = from_config(Config(model="anthropic/claude-haiku-4.5"))
+
+    assert provider.client.api_key == "sk-real"
 
 
 # --- helpers ------------------------------------------------------------------
