@@ -21,7 +21,7 @@ The agent core sits behind four Python Protocols: channels, tools, providers, an
 ## What's in this submission
 
 - **Run it:** follow [Quick start](#quick-start) below. This README is the single entry point.
-- **Demo video:** see [`demo/`](demo/), with a hosted copy linked there.
+- **Demo video:** [watch on Google Drive](https://drive.google.com/file/d/1d8g99J20lluU42Zb87uc9nvOqC-ug_FW/view?usp=sharing) (also linked from [`demo/`](demo/)).
 - **Poster:** [`poster/poster.pdf`](poster/poster.pdf).
 - **Feedback from the poster session and what we changed:** [`CHANGES.md`](CHANGES.md).
 
