@@ -18,6 +18,12 @@ ARIA (Autonomous Reasoning and Intelligent Assistant) keeps your tasks, notes, c
 
 The agent core sits behind four Python Protocols: channels, tools, providers, and storage. You can swap or add an implementation without touching the loop. (Gmail and Google Calendar are wrapped as tools today; a dedicated connector Protocol is on the roadmap.)
 
+## Authors
+
+- **Michael Bösch** — https://github.com/larrycoder123/
+- **Elias Grabherr** — https://github.com/CodedbyEli/
+- **Gabriel Natter** — https://github.com/nattergabriel
+
 ## What's in this repo
 
 - **Run it:** follow [Quick start](#quick-start) below. This README is the single entry point.
@@ -266,14 +272,6 @@ uv run pytest
 ```
 
 The main contract is the typed `AgentEvent` stream that `agent/loop.py` produces and channels consume. Providers, tools, channels, and storage adapters sit at the edges; the agent core works with internal domain types only.
-
-## Authors
-
-- **Michael Bösch** — https://github.com/larrycoder123/
-- **Elias Grabherr** — https://github.com/CodedbyEli/
-- **Gabriel Natter** — https://github.com/nattergabriel
-
-ARIA started as a fork of Gabriel Natter's *termcoder* and was expanded into a self-hosted personal manager for the *Generative AI and LLM Based Systems* course at TU Wien.
 
 ## License
 
