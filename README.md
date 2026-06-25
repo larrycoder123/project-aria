@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/CodedbyEli/aria/actions/workflows/ci.yml"><img src="https://github.com/CodedbyEli/aria/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/CodedbyEli/aria/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
+  <a href="https://github.com/larrycoder123/project-aria/actions/workflows/ci.yml"><img src="https://github.com/larrycoder123/project-aria/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/larrycoder123/project-aria/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.13%2B-blue.svg" alt="Python 3.13+" /></a>
 </p>
 
@@ -18,7 +18,7 @@ ARIA (Autonomous Reasoning and Intelligent Assistant) keeps your tasks, notes, c
 
 The agent core sits behind four Python Protocols: channels, tools, providers, and storage. You can swap or add an implementation without touching the loop. (Gmail and Google Calendar are wrapped as tools today; a dedicated connector Protocol is on the roadmap.)
 
-## What's in this submission
+## What's in this repo
 
 - **Run it:** follow [Quick start](#quick-start) below. This README is the single entry point.
 - **Demo video:** [watch on Google Drive](https://drive.google.com/file/d/1d8g99J20lluU42Zb87uc9nvOqC-ug_FW/view?usp=sharing) (also linked from [`demo/`](demo/)).
@@ -266,6 +266,14 @@ uv run pytest
 ```
 
 The main contract is the typed `AgentEvent` stream that `agent/loop.py` produces and channels consume. Providers, tools, channels, and storage adapters sit at the edges; the agent core works with internal domain types only.
+
+## Authors
+
+- **Michael Bösch** — https://github.com/larrycoder123/
+- **Elias Grabherr** — https://github.com/CodedbyEli/
+- **Gabriel Natter** — https://github.com/nattergabriel
+
+ARIA started as a fork of Gabriel Natter's *termcoder* and was expanded into a self-hosted personal manager for the *Generative AI and LLM Based Systems* course at TU Wien.
 
 ## License
 
