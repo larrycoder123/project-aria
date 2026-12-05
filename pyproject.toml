@@ -9,7 +9,7 @@ dependencies = [
     "anthropic",
     "aiosqlite",
     "apscheduler>=3.10",
-    "google-api-python-client>=2.130",
+    "google-api-python-client>=2.198.0",
     "google-auth-oauthlib>=1.2",
     "openai",
     "platformdirs",
